@@ -1,5 +1,5 @@
 import { createPropertyImage, showProperty, updateProperty } from "@/server/data"
-import { requireAdmin, UnauthorizedError } from "@/server/guard"
+import { ForbiddenError, requireRole, UnauthorizedError } from "@/server/guard"
 import { randomUUID } from "node:crypto"
 import { NextResponse } from "next/server"
 import { processImage } from "@/server/images"
@@ -17,22 +17,44 @@ const detectImage = (b: Buffer): { ext: string; mime: string } | null => {
 
 const json = (message: string, status: number) => NextResponse.json({ message }, { status })
 
+async function readBoundedBody(body: ReadableStream<Uint8Array>, maxBytes: number): Promise<Buffer | null> {
+	const reader = body.getReader()
+	const chunks: Uint8Array[] = []
+	let total = 0
+	try {
+		while (true) {
+			const { done, value } = await reader.read()
+			if (done) break
+			total += value.byteLength
+			if (total > maxBytes) {
+				await reader.cancel()
+				return null
+			}
+			chunks.push(value)
+		}
+	} finally {
+		reader.releaseLock()
+	}
+	return Buffer.concat(chunks, total)
+}
+
 export async function POST(request: Request): Promise<NextResponse> {
 	try {
-		await requireAdmin()
+		await requireRole("AGENT")
 	} catch (e) {
 		if (e instanceof UnauthorizedError) return json("Unauthorized", 401)
+		if (e instanceof ForbiddenError) return json("Forbidden", 403)
 		throw e
 	}
 	const { searchParams } = new URL(request.url)
 	const propertyId = Number(searchParams.get("propertyId"))
 	const face = searchParams.get("face")
-	if (!Number.isInteger(propertyId) || propertyId <= 0) return json("Invalid propertyId", 400)
+	if (!Number.isInteger(propertyId) || propertyId <= 0 || propertyId > 2_147_483_647) return json("Invalid propertyId", 400)
 	if (!request.body) return json("Empty body", 400)
 	if (Number(request.headers.get("content-length") || 0) > MAX_BYTES) return json("File too large", 413)
 
-	const buffer = Buffer.from(await request.arrayBuffer())
-	if (buffer.length === 0 || buffer.length > MAX_BYTES) return json("File too large", 413)
+	const buffer = await readBoundedBody(request.body, MAX_BYTES)
+	if (!buffer || buffer.length === 0) return json("File too large", 413)
 	const image = detectImage(buffer)
 	if (!image) return json("Unsupported image type", 415)
 	if (!(await showProperty({ id: propertyId }))) return json("Property not found", 404)

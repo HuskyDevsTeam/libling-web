@@ -21,7 +21,7 @@ import { toast } from 'react-toastify'
 import CustomToast from '../toast'
 import { useRouter } from 'next/navigation'
 
-const PropertyList: React.FC<IPropertyList> = ({ lang, initialData, metaData }) => {
+const PropertyList: React.FC<IPropertyList> = ({ lang, initialData, metaData, canEdit = true }) => {
     const glosary = dict[lang].adminProperties
     const glosaryImmo = dict[lang].immo
     const store = useStore(useInterfaceStore, (state) => state)
@@ -161,7 +161,7 @@ const PropertyList: React.FC<IPropertyList> = ({ lang, initialData, metaData }) 
         },
     ]
     useEffect(() => {
-        if (selected.length >= 1) {
+        if (canEdit && selected.length >= 1) {
             store?.setShowBar(true)
             store?.setBarContent(() => (
                 <div className={styles.actionBar} >
@@ -188,7 +188,7 @@ const PropertyList: React.FC<IPropertyList> = ({ lang, initialData, metaData }) 
         }
         return () => { store?.setShowBar(false) }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- el efecto se ejecuta solo cuando cambian estas dependencias a proposito
-    }, [selected])
+    }, [selected, canEdit])
     const skipInitialFetch = useRef(true)
     useEffect(() => {
         // The server already rendered page 1 with default filters; avoid a duplicate query on mount.
@@ -249,13 +249,15 @@ const PropertyList: React.FC<IPropertyList> = ({ lang, initialData, metaData }) 
                     <h2 className={styles.cardTitle} style={poppinsMedium.style}>{glosary.indexTitle}</h2>
                     <div className={styles.listTools}>
                         <InputSearch placeholder={glosaryImmo.headerButton} value={search} onChange={handleSearch} />
-                        <div className={styles.registerDesktop}>
-                            <Button title={glosary.formButtonRegister} goTo={'/admin/properties/create'} type='main' />
-                        </div>
+                        {canEdit && (
+                            <div className={styles.registerDesktop}>
+                                <Button title={glosary.formButtonRegister} goTo={'/admin/properties/create'} type='main' />
+                            </div>
+                        )}
                     </div>
                 </div>
                 {
-                    selected.length === 0 &&
+                    canEdit && selected.length === 0 &&
                     <button type='button' className={styles.fab} aria-label={glosary.formButtonRegister} title={glosary.formButtonRegister} onClick={() => { router.push('/admin/properties/create') }}>
                         <FiPlus />
                     </button>
@@ -272,11 +274,13 @@ const PropertyList: React.FC<IPropertyList> = ({ lang, initialData, metaData }) 
             <article className={styles.cardContent}>
                 <table className={styles.tableContainer}>
                     <thead><tr>
-                        <th style={poppinsMedium.style}>
-                            <div className={globalStyles.checkboxControl}>
-                                <input type="checkbox" id="cboxInput" name="select_all" onChange={handleCheck} checked={selected.length === properties?.length} />
-                            </div>
-                        </th>
+                        {canEdit && (
+                            <th style={poppinsMedium.style}>
+                                <div className={globalStyles.checkboxControl}>
+                                    <input type="checkbox" id="cboxInput" name="select_all" onChange={handleCheck} checked={selected.length === properties?.length} />
+                                </div>
+                            </th>
+                        )}
                         <th style={poppinsMedium.style} className={styles.colSummary}>{glosary.listBasic}</th>
                         <th style={poppinsMedium.style} className={styles.colPrice}>{glosary.formLabelPrice}</th>
                         <th style={poppinsMedium.style}>{glosary.formLabelPropertyType}</th>
@@ -287,7 +291,7 @@ const PropertyList: React.FC<IPropertyList> = ({ lang, initialData, metaData }) 
                         {
                             properties?.map((el, index) => (
 
-                                <PropertyListItem key={index} item={el} lang={lang} onSelect={handleSelect} isChecked={selected.some(element => el.id === element)} onDelete={handleDelete} onPreview={(id) => { router.push(`/admin/properties/${id}`) }} onEdit={(id) => { router.push(`/admin/properties/${id}/edit`) }} />
+                                <PropertyListItem key={index} item={el} lang={lang} canEdit={canEdit} onSelect={handleSelect} isChecked={selected.some(element => el.id === element)} onDelete={handleDelete} onPreview={(id) => { router.push(`/admin/properties/${id}`) }} onEdit={(id) => { router.push(`/admin/properties/${id}/edit`) }} />
                             ))
                         }
                     </tbody>

@@ -53,12 +53,50 @@ export async function purgeDeleted(prisma: PrismaClient, now = new Date()) {
 	return result
 }
 
+const MAX_DOWNLOAD_BYTES = 15 * 1024 * 1024
+
+function isAllowedImageUrl(url: string): boolean {
+	try {
+		const u = new URL(url)
+		if (u.protocol !== "https:" || u.username || u.password) return false
+		const allowedHost = (process.env.IMAGE_HOST || "libling-assets.s3.eu-west-2.amazonaws.com").toLowerCase()
+		return u.hostname.toLowerCase() === allowedHost
+	} catch {
+		return false
+	}
+}
+
+async function readBounded(body: ReadableStream<Uint8Array> | null, maxBytes: number): Promise<Buffer> {
+	if (!body) return Buffer.alloc(0)
+	const reader = body.getReader()
+	const chunks: Uint8Array[] = []
+	let total = 0
+	try {
+		while (true) {
+			const { done, value } = await reader.read()
+			if (done) break
+			total += value.byteLength
+			if (total > maxBytes) {
+				await reader.cancel()
+				throw new Error("Archivo demasiado grande")
+			}
+			chunks.push(value)
+		}
+	} finally {
+		reader.releaseLock()
+	}
+	return Buffer.concat(chunks, total)
+}
+
 async function download(url: string): Promise<{ buffer: Buffer; key: string | null }> {
 	const key = keyFromUrl(url)
 	if (key) return { buffer: await getObject(key), key }
-	const res = await fetch(url, { signal: AbortSignal.timeout(30_000) })
+	if (!isAllowedImageUrl(url)) throw new Error("Host de imagen no permitido")
+	const res = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(30_000) })
 	if (!res.ok) throw new Error(`HTTP ${res.status}`)
-	return { buffer: Buffer.from(await res.arrayBuffer()), key: null }
+	const contentLength = Number(res.headers.get("content-length") || 0)
+	if (contentLength > MAX_DOWNLOAD_BYTES) throw new Error("Archivo demasiado grande")
+	return { buffer: await readBounded(res.body, MAX_DOWNLOAD_BYTES), key: null }
 }
 
 async function convertOne(prisma: PrismaClient, image: { id: number; path: string; propertyId: number }) {

@@ -9,7 +9,8 @@ import Link from 'next/link'
 import { Button } from '@/app/components/admin/button'
 import PropertyList from '@/app/components/admin/propertyList'
 import { indexProperty } from '@/server/data'
-import { requireAdminPage } from '@/server/guard'
+import { requirePanelPage } from '@/server/guard'
+import { canManageProperties } from '@/app/utils/roles'
 
 const Properties: React.FC<IPage> = async props => {
   const params = await props.params;
@@ -17,7 +18,8 @@ const Properties: React.FC<IPage> = async props => {
   const {
     lang
   } = params;
-  await requireAdminPage(params.lang)
+  const user = await requirePanelPage(params.lang, "VIEWER")
+  const canEdit = canManageProperties(user.role)
 
   const glosary = dict[lang]?.adminProperties
   const glosaryNav = dict[lang]?.adminNav
@@ -47,13 +49,13 @@ const Properties: React.FC<IPage> = async props => {
                   <span className={styles.emptyTitle} style={poppinsMedium.style}>{glosary.indexEmptyListTitle}</span>
                   <span className={styles.emptyDescription}>{glosary.indexEmptyListDescription}</span>
                 </div>
-                <Button title={glosary.formButtonRegister} goTo={'/admin/properties/create'} type='main' />
+                {canEdit && <Button title={glosary.formButtonRegister} goTo={'/admin/properties/create'} type='main' />}
               </div>
             </article>
 
           </div>
           :
-          <PropertyList initialData={properties.data} metaData={properties.meta} lang={lang} />
+          <PropertyList initialData={properties.data} metaData={properties.meta} lang={lang} canEdit={canEdit} />
       }
 
     </section>

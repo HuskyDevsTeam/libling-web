@@ -21,6 +21,7 @@ const csp = [
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",
+    !isDev ? "upgrade-insecure-requests" : "",
 ].filter(Boolean).join('; ')
 
 const securityHeaders = [
@@ -31,6 +32,8 @@ const securityHeaders = [
     { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
     { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(self), payment=()' },
     { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
+    { key: 'X-Permitted-Cross-Domain-Policies', value: 'none' },
+    { key: 'Origin-Agent-Cluster', value: '?1' },
 ]
 
 /** @type {import('next').NextConfig} */
@@ -40,6 +43,9 @@ const nextConfig = {
     async headers() {
         return [
             { source: '/:path*', headers: securityHeaders },
+            { source: '/:lang/admin/:path*', headers: [{ key: 'Cache-Control', value: 'no-store, private' }] },
+            { source: '/:lang/auth/:path*', headers: [{ key: 'Cache-Control', value: 'no-store, private' }] },
+            { source: '/api/auth/:path*', headers: [{ key: 'Cache-Control', value: 'no-store, private' }] },
             // El enlace de restablecer contrasena lleva el token en la URL: no debe salir en el Referer.
             // Solo en esa pagina: el login necesita el Referer para volver al panel despues de entrar.
             { source: '/:lang/auth/change-password', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] },

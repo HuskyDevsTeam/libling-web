@@ -85,6 +85,8 @@ export const templates = {
 		)
 	},
 	affiliateAdmin: (lang: "es" | "en" | "fr", affiliate: IAffiliateShow) => {
+		const esc = (v: string) =>
+			v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;")
 		const glosary = dict[lang].mail
 		const glosaryHome = dict[lang].home
 		const glosaryService = dict[lang].services
@@ -97,10 +99,10 @@ export const templates = {
 			glosaryHome.bigTitleHeader1_1 + glosaryHome.bigTitleHeader1_2,
 			glosary.affiliateTitleAdmin,
 			[
-				glosaryService.inputLabel_1 + ": " + affiliate.name,
-				glosaryService.inputLabel_2 + ": " + affiliate.phone,
-				glosaryService.inputLabel_3 + ": " + affiliate.email,
-				glosaryService.inputLabel_4 + ": " + affiliate.country.name,
+				glosaryService.inputLabel_1 + ": " + esc(affiliate.name),
+				glosaryService.inputLabel_2 + ": " + esc(affiliate.phone),
+				glosaryService.inputLabel_3 + ": " + esc(affiliate.email),
+				glosaryService.inputLabel_4 + ": " + esc(affiliate.country.name),
 				glosaryService.planDate + ": " + affiliate.plan_date.toDateString(),
 				glosaryService.plan + ": " + plans[affiliate.plan],
 			],

@@ -20,7 +20,8 @@ peerDependencyRules:
     eslint-plugin-react>eslint: '10'
 
 overrides:
-  'minimatch@>=7 <11': ^11.0.5
+  'minimatch@>=7 <11.0.8': ^11.0.8
+  'cross-spawn@>=7.0.0 <7.1.1': ^7.1.1
 
 # node_modules plano (como npm): la imagen Docker copia node_modules/prisma, @prisma y .prisma tal cual.
 nodeLinker: hoisted

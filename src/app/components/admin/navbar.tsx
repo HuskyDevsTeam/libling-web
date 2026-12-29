@@ -58,6 +58,11 @@ export default function Navbar({ lang, handleAside, user }: { lang: "es" | "en" 
                             <div className={styles.menuUser}>
                                 <span className={styles.menuName}>{user?.name || user?.email}</span>
                                 {!!user?.name && <span className={styles.menuEmail}>{user?.email}</span>}
+                                {user?.role && (
+                                    <span className={styles.menuRole}>
+                                        {dict[lang]?.adminUsers?.roles?.[user.role] ?? user.role}
+                                    </span>
+                                )}
                             </div>
                             <Link href="/admin/profile" role="menuitem" className={styles.menuItem} onClick={() => setShowMenu(false)}>
                                 <FiUser /> {glosary.profileMenu}

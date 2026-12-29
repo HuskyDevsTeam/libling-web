@@ -11,8 +11,10 @@ vi.mock('@/server/storage', () => ({
 	publicUrl: (k: string) => `https://cdn.test/${k}`,
 }))
 vi.mock('@/server/guard', () => ({
-	requireAdmin: async () => ({ id: 1, email: 'a@test.local', name: 'a' }),
+	requireAdmin: async () => ({ id: 1, email: 'a@test.local', name: 'a', role: 'ADMIN', active: true }),
+	requireRole: async () => ({ id: 1, email: 'a@test.local', name: 'a', role: 'AGENT', active: true }),
 	UnauthorizedError: class extends Error {},
+	ForbiddenError: class extends Error {},
 }))
 import { prisma } from '@/server/db'
 import { POST } from '@/app/api/image/route'

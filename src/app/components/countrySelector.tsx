@@ -28,7 +28,12 @@ export const CountrySelector = ({ country, lang, dark = false }: ICountry & ILan
     const handleClick = (currCountry: countryType) => {
         if (currCountry in flags) {
             setCurrentCountry(currCountry)
-            setCookie('immo-country', currCountry)
+            setCookie('immo-country', currCountry, {
+                path: '/',
+                sameSite: 'lax',
+                secure: window.location.protocol === 'https:',
+                maxAge: 31536000,
+            })
             setOpen(false)
             // router.refresh()
             window.location.reload()

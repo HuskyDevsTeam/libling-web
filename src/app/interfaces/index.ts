@@ -140,7 +140,7 @@ export interface IPropertyList{
 	lang: 'es' | 'en' | 'fr'
 	initialData?: IPropertyData[] | null
 	metaData?: IMetaPaginate
-	
+	canEdit?: boolean
 }
 export interface IAffiliateList{
 	lang: 'es' | 'en' | 'fr'

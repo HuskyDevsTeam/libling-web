@@ -22,6 +22,7 @@ export const truncateText = (text: string | null | undefined, max: number = SUMM
 interface IListItem {
     item: IPropertyData
     lang: langType
+    canEdit?: boolean
     isChecked?: boolean
     onSelect?: (id: number) => void
     onEdit?: (id: number) => void
@@ -29,7 +30,7 @@ interface IListItem {
     onDelete?: (id: number, active: boolean) => void
 }
 
-const PropertyListItem: React.FC<IListItem> = ({ item, lang, onSelect, onPreview, onDelete, onEdit, isChecked = false }) => {
+const PropertyListItem: React.FC<IListItem> = ({ item, lang, canEdit = true, onSelect, onPreview, onDelete, onEdit, isChecked = false }) => {
     const glosaryData = dict[lang].data
     const glosaryAdmin = dict[lang].adminProperties
     const glosary = dict[lang].immo
@@ -39,11 +40,13 @@ const PropertyListItem: React.FC<IListItem> = ({ item, lang, onSelect, onPreview
     }
     return (
         <tr>
-            <td>
-                <div className={globalStyles.checkboxControl}>
-                    <input type="checkbox" id="cboxInput" name="select_all" onChange={handleSelect} checked={checked} />
-                </div>
-            </td>
+            {canEdit && (
+                <td>
+                    <div className={globalStyles.checkboxControl}>
+                        <input type="checkbox" id={`cboxInput-${item.id}`} name="select_all" onChange={handleSelect} checked={checked} />
+                    </div>
+                </td>
+            )}
             <td>
                 <div className={styles.basicContainer}>
                     <Image className={styles.basicMini} src={item.thumbnailWebp || item.thumbnail || placeholder} alt={item.title} width={70} height={70} style={{ width: 70, height: 70, minWidth: 70, objectFit: 'cover' }} />
@@ -89,8 +92,12 @@ const PropertyListItem: React.FC<IListItem> = ({ item, lang, onSelect, onPreview
             <td>
                 <div className={styles.actionContainer}>
                     <FiEye className={styles.action} data-testid={`preview-property-${item.id}`} aria-label={glosaryAdmin.actionPreview} onClick={!!onPreview ? () => { onPreview(item.id) } : () => { }} />
-                    <FiEdit2 className={styles.action} data-testid={`edit-property-${item.id}`} aria-label={glosaryAdmin.actionEdit} onClick={!!onEdit ? () => { onEdit(item.id) } : () => { }} />
-                    <FiTrash className={styles.action} aria-label="delete" onClick={!!onDelete ? () => { onDelete(item.id, item.active) } : () => { }} />
+                    {canEdit && (
+                        <>
+                            <FiEdit2 className={styles.action} data-testid={`edit-property-${item.id}`} aria-label={glosaryAdmin.actionEdit} onClick={!!onEdit ? () => { onEdit(item.id) } : () => { }} />
+                            <FiTrash className={styles.action} aria-label="delete" onClick={!!onDelete ? () => { onDelete(item.id, item.active) } : () => { }} />
+                        </>
+                    )}
                 </div>
             </td>
         </tr>

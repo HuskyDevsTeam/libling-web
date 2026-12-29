@@ -8,14 +8,14 @@ import nodemailer, { type Transporter } from "nodemailer"
  */
 let transporter: Transporter | undefined
 function getTransporter() {
-	transporter ??= nodemailer.createTransport({
-		host: process.env.SMTP_SERVER || "test.net",
+	if (transporter) return transporter
+	const { SMTP_SERVER: host, MAIL_USER: user, MAIL_PWD: pass } = process.env
+	if (!host || !user || !pass) throw new Error("SMTP no esta configurado")
+	transporter = nodemailer.createTransport({
+		host,
 		port: 465,
 		secure: true,
-		auth: {
-			user: process.env.MAIL_USER || "REPLACE-WITH-YOUR-ALIAS@YOURDOMAIN.COM",
-			pass: process.env.MAIL_PWD || "REPLACE-WITH-YOUR-GENERATED-PASSWORD",
-		},
+		auth: { user, pass },
 		connectionTimeout: 10_000,
 		greetingTimeout: 10_000,
 		socketTimeout: 20_000,
@@ -50,6 +50,11 @@ export function cleanSubject(value: string, max = 120): string {
 	return value.replace(/[\r\n\u2028\u2029]+/g, " ").trim().slice(0, max)
 }
 
+/** Elimina saltos de linea de cabeceras de direccion (to, from, replyTo). */
+export function cleanHeader(value: string): string {
+	return value.replace(/[\r\n\u2028\u2029]+/g, "").trim()
+}
+
 export interface MailOptions {
 	to: string
 	subject: string
@@ -60,6 +65,12 @@ export interface MailOptions {
 
 export async function deliver({ to, subject, html, from = MAILBOXES.noReply, replyTo }: MailOptions) {
 	// Solo se registra el resultado, nunca destinatarios ni contenido
-	const info = await getTransporter().sendMail({ from, to, subject: cleanSubject(subject), html, replyTo })
+	const info = await getTransporter().sendMail({
+		from: cleanHeader(from),
+		to: cleanHeader(to),
+		subject: cleanSubject(subject),
+		html,
+		...(replyTo ? { replyTo: cleanHeader(replyTo) } : {}),
+	})
 	return { messageId: info.messageId as string }
 }

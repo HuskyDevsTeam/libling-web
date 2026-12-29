@@ -25,11 +25,26 @@ export function publicUrl(key: string): string {
 /** Clave dentro del bucket a partir de una URL publica (null si no es de este bucket). */
 export function keyFromUrl(url: string): string | null {
 	try {
+		// Rechazar segmentos ".." antes de que `new URL` los normalice silenciosamente
+		const pathPart = url.split(/[?#]/, 1)[0]
+		if (/(?:^|\/)\.\.(?:\/|$)/i.test(pathPart) || /%2e%2e/i.test(pathPart)) return null
 		const u = new URL(url)
+		if (u.protocol !== "https:") return null
+		let rawKey: string | null = null
 		const base = process.env.S3_PUBLIC_URL ? new URL(process.env.S3_PUBLIC_URL) : null
-		if (base && u.origin === base.origin) return decodeURIComponent(u.pathname.slice(base.pathname.replace(/\/$/, "").length + 1))
-		if (u.hostname.startsWith(`${process.env.S3_BUCKET_NAME}.s3.`)) return decodeURIComponent(u.pathname.slice(1))
-		return null
+		if (base && u.origin === base.origin) {
+			const prefix = base.pathname.replace(/\/$/, "")
+			if (prefix && !u.pathname.startsWith(`${prefix}/`)) return null
+			rawKey = decodeURIComponent(u.pathname.slice(prefix.length + 1))
+		} else {
+			const bucket = process.env.S3_BUCKET_NAME
+			if (!bucket) return null
+			const escaped = bucket.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+			if (!new RegExp(`^${escaped}\\.s3(\\.[a-z0-9-]+)?\\.amazonaws\\.com$`, "i").test(u.hostname)) return null
+			rawKey = decodeURIComponent(u.pathname.slice(1))
+		}
+		if (!rawKey || rawKey.startsWith("/") || rawKey.includes("\0") || rawKey.split("/").includes("..")) return null
+		return rawKey
 	} catch {
 		return null
 	}

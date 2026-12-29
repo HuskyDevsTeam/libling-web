@@ -14,8 +14,8 @@ export default defineConfig({
 		include: ['tests/**/*.test.ts'],
 		// los tests funcionales comparten una base de datos: se ejecutan en serie
 		fileParallelism: false,
-		// ninguna prueba toca estado global: reusar workers es mas rapido
-		isolate: false,
+		// aislar modulos por archivo: varios tests mockean axios, @/auth, storage o mail
+		isolate: true,
 		testTimeout: 20000,
 	},
 })

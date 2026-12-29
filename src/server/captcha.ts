@@ -19,8 +19,20 @@ export async function verifyCaptcha(token: string | undefined, ip: string): Prom
 			body,
 			signal: AbortSignal.timeout(5000),
 		})
-		const json = (await res.json()) as { success?: boolean }
-		return json.success === true
+		if (!res.ok) return false
+		const json = (await res.json()) as { success?: boolean; hostname?: string }
+		if (json.success !== true) return false
+		if (json.hostname && process.env.APP_URL) {
+			try {
+				const expectedHost = new URL(process.env.APP_URL).hostname.toLowerCase()
+				if (expectedHost !== "localhost" && expectedHost !== "127.0.0.1" && json.hostname.toLowerCase() !== expectedHost) {
+					return false
+				}
+			} catch {
+				return false
+			}
+		}
+		return true
 	} catch {
 		return false
 	}

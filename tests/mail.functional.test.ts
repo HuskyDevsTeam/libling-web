@@ -20,8 +20,11 @@ describe('acciones publicas de correo', () => {
 		expect(r).toEqual({ ok: true })
 		expect(sent.map((m) => m.to)).toEqual(['ana1@example.com', '"Libling solutions" <info@libling.lu>'])
 	})
-	it('escapa el HTML del mensaje y del nombre', async () => {
+	it('escapa el HTML del mensaje y del nombre (aviso y confirmacion)', async () => {
 		await actions.sendContactMessage({ ...base, email: 'ana2@example.com', name: '<img src=x onerror=1>', message: '<script>alert(1)</script>' })
+		const clientHtml = sent[0].html as string
+		expect(clientHtml).not.toContain('<img src=x')
+		expect(clientHtml).toContain('&lt;img src=x onerror=1&gt;')
 		const html = sent[1].html as string
 		expect(html).not.toContain('<script>')
 		expect(html).not.toContain('<img src=x')

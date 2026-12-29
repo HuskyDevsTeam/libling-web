@@ -105,9 +105,12 @@ describe.skipIf(!hasDb)('restablecer contraseña', () => {
 	})
 
 	it('limita las peticiones de reset por IP (429) y por cuenta (sin enviar mas correos)', async () => {
-		const fixedIp = { 'x-forwarded-for': `203.0.113.${Math.floor(Math.random() * 200)}` }
+		const ip = `203.0.113.${Math.floor(Math.random() * 200)}`
+		await clear(`forgot:ip:${ip}`)
+		const fixedIp = { 'x-forwarded-for': ip }
 		const results: number[] = []
 		for (let i = 0; i < 12; i++) results.push((await forgot(req('forgot-password', { email: `x${i}-${tag}@test.local` }, fixedIp))).status)
+		await clear(`forgot:ip:${ip}`)
 		expect(results.slice(0, 10).every((s) => s === 200)).toBe(true)
 		expect(results.slice(10)).toEqual([429, 429])
 		const before = sent.filter((m) => m.to === email).length

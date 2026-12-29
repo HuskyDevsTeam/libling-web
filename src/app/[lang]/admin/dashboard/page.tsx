@@ -5,9 +5,9 @@ import { IPage } from '../layout'
 import Link from 'next/link'
 import { FiCheckCircle, FiCreditCard, FiEdit3, FiHome, FiKey, FiPlusCircle, FiTag, FiUserCheck, FiUsers } from 'react-icons/fi'
 import { poppinsMedium } from '@/app/fonts'
-import { auth } from '@/auth'
 import { getDashboardStats } from '@/server/data'
-import { requireAdminPage } from '@/server/guard'
+import { requirePanelPage } from '@/server/guard'
+import { canViewAffiliates } from '@/app/utils/roles'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,15 +17,14 @@ const Dashboard: React.FC<IPage> = async props => {
   const {
     lang
   } = params;
-  await requireAdminPage(params.lang)
+  const user = await requirePanelPage(params.lang, "VIEWER")
 
   const glosary = dict[lang]?.adminDashboard
   const glosaryNav = dict[lang]?.adminNav
-  const session = await auth()
   const stats = await getDashboardStats()
   const hour = parseInt(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hour12: false, timeZone: 'Europe/Luxembourg' }).format(new Date()), 10) % 24
   const greeting = hour < 12 ? glosary.greetingMorning : hour < 19 ? glosary.greetingAfternoon : glosary.greetingEvening
-  const firstName = session?.user?.name?.split(' ')[0]
+  const firstName = user.name?.split(' ')[0]
   const widgets = [
     { label: glosary.widgetProperties, value: stats.properties, icon: FiHome, color: '#225FE7' },
     { label: glosary.widgetActive, value: stats.active, icon: FiCheckCircle, color: '#00A651' },
@@ -33,9 +32,13 @@ const Dashboard: React.FC<IPage> = async props => {
     { label: glosary.widgetSale, value: stats.sale, icon: FiTag, color: '#0097A7' },
     { label: glosary.widgetRent, value: stats.rent, icon: FiKey, color: '#E5484D' },
     { label: glosary.widgetNew, value: stats.newProperties, icon: FiPlusCircle, color: '#225FE7' },
-    { label: glosary.widgetAffiliates, value: stats.affiliates, icon: FiUsers, color: '#7B3FE4' },
-    { label: glosary.widgetActiveAffiliates, value: stats.activeAffiliates, icon: FiUserCheck, color: '#00A651' },
-    { label: glosary.widgetPayments, value: stats.payments, icon: FiCreditCard, color: '#F29900' },
+    ...(canViewAffiliates(user.role)
+      ? [
+          { label: glosary.widgetAffiliates, value: stats.affiliates, icon: FiUsers, color: '#7B3FE4' },
+          { label: glosary.widgetActiveAffiliates, value: stats.activeAffiliates, icon: FiUserCheck, color: '#00A651' },
+          { label: glosary.widgetPayments, value: stats.payments, icon: FiCreditCard, color: '#F29900' },
+        ]
+      : []),
   ]
   return (<>
     <div className={styles.titleBar}>

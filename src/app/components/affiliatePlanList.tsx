@@ -12,7 +12,6 @@ import { useSearchParams } from 'next/navigation'
 import { toast } from 'react-toastify';
 import CustomToast from './toast';
 import { paymentAssert, verifyPayStatus } from '@/services'
-import { templates } from '../utils/funtions'
 
 // El formulario de pago (y su validacion) solo se descarga cuando el visitante elige un plan
 const Payment = dynamic(() => import('./payment').then((m) => m.Payment), { ssr: false })

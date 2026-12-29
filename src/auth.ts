@@ -24,9 +24,10 @@ const IP_LIMIT = { max: 30, windowSec: 15 * 60 }
 const SHORT_MAX_AGE = 12 * 60 * 60
 const REMEMBER_MAX_AGE = 30 * 24 * 60 * 60
 
-const DUMMY_HASH = bcrypt.hashSync("no-such-user-placeholder", 10)
+// Precalculado con coste 12 (el mismo que las contraseñas reales) para igualar tiempos sin frenar el arranque
+const DUMMY_HASH = "$2a$12$hiL2yE2TiDR2mzTm/Dfvbu5.r8Gq/JEbTjvlGFUZfoYPqBb7twA.i"
 
-export const { auth, signIn, signOut, unstable_update } = NextAuth({
+export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
 	...authConfig,
 	// "Recuerdame": la sesion dura 30 dias; sin marcarlo, 12 horas (el JWT lleva su propia caducidad).
 	jwt: {
@@ -34,8 +35,15 @@ export const { auth, signIn, signOut, unstable_update } = NextAuth({
 	},
 	callbacks: {
 		...authConfig.callbacks,
-		jwt({ token, user }) {
-			if (user) token.remember = (user as { remember?: boolean }).remember === true
+		jwt({ token, user, trigger, session }) {
+			if (user) {
+				token.remember = (user as { remember?: boolean }).remember === true
+				token.role = (user as { role?: string }).role
+			}
+			if (trigger === "update" && session?.user) {
+				if (typeof session.user.name === "string") token.name = session.user.name
+				if (typeof session.user.email === "string") token.email = session.user.email
+			}
 			return token
 		},
 	},
@@ -66,7 +74,7 @@ export const { auth, signIn, signOut, unstable_update } = NextAuth({
 				if (parsed.success) {
 					const user = await getUser(email)
 					const passwordsMatch = await bcrypt.compare(parsed.data.password, user?.password ?? DUMMY_HASH)
-					if (user && passwordsMatch) {
+					if (user && user.active && passwordsMatch) {
 						await clear(emailKey)
 						return Object.assign(new UserDTO(user), { remember: ["on", "true"].includes(String((credentials as Record<string, unknown>)?.remember_me)) })
 					}

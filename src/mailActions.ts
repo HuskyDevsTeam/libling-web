@@ -93,7 +93,7 @@ export async function sendContactMessage(input: z.input<typeof schemas.contact>)
 	const g = dict[d.lang].mail
 	return run(async () => {
 		await Promise.all([
-			deliver({ to: d.email, subject: g.subject_3, html: templates.infoClient(banner(d.lang), d.name, d.lang), replyTo: MAILBOXES.info }),
+			deliver({ to: d.email, subject: g.subject_3, html: templates.infoClient(banner(d.lang), escapeHtml(d.name), d.lang), replyTo: MAILBOXES.info }),
 			deliver({ to: MAILBOXES.info, subject: cleanSubject(d.subject), html: ownerBody(d.lang, d.name, d.email, d.message), replyTo: d.email }),
 		])
 	})
@@ -112,7 +112,7 @@ export async function sendRelocationMessage(input: z.input<typeof schemas.reloca
 	const g = dict[d.lang].mail
 	return run(async () => {
 		await Promise.all([
-			deliver({ to: d.email, subject: g.subject_3, html: templates.infoClient(banner(d.lang), d.name, d.lang), replyTo: MAILBOXES.info }),
+			deliver({ to: d.email, subject: g.subject_3, html: templates.infoClient(banner(d.lang), escapeHtml(d.name), d.lang), replyTo: MAILBOXES.info }),
 			deliver({ to: MAILBOXES.info, subject, html: ownerBody(d.lang, d.name, d.email, d.message ?? ""), replyTo: d.email }),
 		])
 	})

@@ -9,11 +9,8 @@ import { auth } from "./auth"
 let locales = ["en", "fr", "es"]
 // Get the preferred locale, similar to the above or using a library
 function getLocale(request: NextRequest) {
-	const selectedLanguage = request.cookies.get("NEXT_LOCALE")?.value
-	if (
-		selectedLanguage &&
-		locales.includes(selectedLanguage.toLocaleLowerCase())
-	) {
+	const selectedLanguage = request.cookies.get("NEXT_LOCALE")?.value?.toLowerCase()
+	if (selectedLanguage && locales.includes(selectedLanguage)) {
 		return selectedLanguage
 	}
 	let headers = {
@@ -40,17 +37,13 @@ export async function proxy(request: any, response: any) {
 	)
 
 	if (!pathnameHasLocale) {
-		// Redirect if there is no locale
+		// Redirect if there is no locale; collapse leading slashes so "//evil.com" cannot become protocol-relative
 		const locale = getLocale(request)
-		request.nextUrl.pathname = `/${locale}${pathname}`
-		// e.g. incoming request is /products
-		// The new URL is now /en-US/products
-		return Response.redirect(request.nextUrl)
+		const safePath = pathname.replace(/^\/+/, "/")
+		request.nextUrl.pathname = `/${locale}${safePath === "/" ? "" : safePath}`
+		return NextResponse.redirect(request.nextUrl)
 	}
-	if (
-		request.nextUrl.pathname.includes("/admin") ||
-		request.nextUrl.pathname.includes("/auth")
-	) {
+	if (/^\/(en|fr|es)\/(admin|auth)(\/|$)/.test(pathname)) {
 		return await auth(request, response)
 	}
 }

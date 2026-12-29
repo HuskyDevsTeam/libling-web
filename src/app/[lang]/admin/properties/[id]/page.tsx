@@ -2,7 +2,8 @@ import React from 'react'
 import styles from './page.module.css'
 import { dict } from '@/app/utils'
 import { showProperty } from '@/server/data'
-import { requireAdminPage } from '@/server/guard'
+import { requirePanelPage } from '@/server/guard'
+import { canManageProperties } from '@/app/utils/roles'
 import ImageGallery from '@/app/components/imageGallery'
 import InnerNav from '@/app/components/innerNav'
 import { poppinsMedium, poppinsRegular } from '@/app/fonts'
@@ -14,6 +15,7 @@ import { Button } from '@/app/components/admin/button'
 import { ISelectElement, dataTranslate } from '@/app/interfaces'
 import { getMapStyles } from '@/app/actions'
 import CustomMap from '@/app/components/mapLazy'
+import { notFound } from 'next/navigation'
 
 interface IDetail {
     params: {
@@ -29,12 +31,18 @@ const Detail: React.FC<IDetail> = async props => {
         id,
         lang
     } = params;
-  await requireAdminPage(params.lang)
+    const user = await requirePanelPage(params.lang, "VIEWER")
+    const canEdit = canManageProperties(user.role)
+
+    if (!/^\d{1,10}$/.test(id)) notFound()
+    const propertyId = Number(id)
+    if (propertyId <= 0 || propertyId > 2_147_483_647) notFound()
 
     const [property, mapStyle] = await Promise.all([
-        showProperty({ id: parseInt(id) }),
+        showProperty({ id: propertyId }),
         getMapStyles(),
     ])
+    if (!property) notFound()
     const glosary = dict[lang].immo
     const glosaryAdmin = dict[lang].adminProperties
     const glosaryData = dict[lang].data
@@ -47,9 +55,11 @@ const Detail: React.FC<IDetail> = async props => {
     return (<>
         <InnerNav text={glosaryAdmin.actionPreview} admin={true} />
         <div className={styles.card}>
-            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                <Button title={glosaryAdmin.actionEdit} type='outline' goTo={`/admin/properties/${id}/edit`} />
-            </div>
+            {canEdit && (
+                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                    <Button title={glosaryAdmin.actionEdit} type='outline' goTo={`/admin/properties/${id}/edit`} />
+                </div>
+            )}
             <div className={styles.head}>
                 <ImageGallery images={property?.PropertyImage} thumbnail={property?.thumbnail} />
                 <div className={styles.summaryContainer}>

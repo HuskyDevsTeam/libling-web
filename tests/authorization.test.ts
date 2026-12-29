@@ -30,6 +30,12 @@ const adminActions: Array<[string, () => Promise<unknown>]> = [
 	['restorePropertyImage', () => actions.restorePropertyImage(1)],
 	['getAffiliates', () => actions.getAffiliates()],
 	['showAffiliate', () => actions.showAffiliate({ id: 1 })],
+	['getUsers', () => actions.getUsers()],
+	['createSystemUser', () => actions.createSystemUser({ name: 'a', email: 'a@test.local', password: 'Password123', confirm: 'Password123', role: 'VIEWER' })],
+	['updateSystemUser', () => actions.updateSystemUser(1, { name: 'a', email: 'a@test.local', role: 'VIEWER' })],
+	['toggleSystemUserActive', () => actions.toggleSystemUserActive(1, false)],
+	['resetSystemUserPassword', () => actions.resetSystemUserPassword(1, { password: 'Password123', confirm: 'Password123' })],
+	['deleteSystemUser', () => actions.deleteSystemUser(1)],
 ]
 
 beforeAll(async () => {
@@ -130,5 +136,13 @@ describe.skipIf(!hasDb)('flujo publico de afiliados', () => {
 		expect(row?.plan).toBe('Business')
 		expect(row?.status).toBe(false)
 		expect(row!.plan_date.getFullYear()).toBeLessThan(2099)
+
+		// Una vez activo y vigente, una llamada publica no debe sobrescribir nombre ni plan
+		const future = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+		await prisma.affiliate.update({ where: { id }, data: { status: true, plan: 'Student', plan_date: future } })
+		await actions.updateAffiliatePlan(id, { name: 'Atacante', plan: 'Business' })
+		const protectedRow = await prisma.affiliate.findUnique({ where: { id } })
+		expect(protectedRow?.name).toBe('Ana')
+		expect(protectedRow?.plan).toBe('Student')
 	})
 })

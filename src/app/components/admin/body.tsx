@@ -6,9 +6,10 @@ import Aside from './aside';
 import { poppinsMedium, poppinsRegular } from '@/app/fonts';
 import Navbar from './navbar';
 import { dict } from '@/app/utils';
-import { FiGrid, FiHome, FiCreditCard, FiExternalLink, FiTrash2 } from 'react-icons/fi';
+import { FiGrid, FiHome, FiCreditCard, FiExternalLink, FiTrash2, FiUsers } from 'react-icons/fi';
 import { SIDEBAR_COOKIE } from './sidebarCookie';
 import type { IUserSession } from '@/server/data'
+import { canViewAffiliates, canViewTrash, type Role } from '@/app/utils/roles';
 import ActionBar from './actionBar';
 import useStore from '@/app/hooks/useStore';
 import { useInterfaceStore } from '@/app/hooks/useInterfaceStore';
@@ -43,9 +44,9 @@ export const Body = ({
     const [mobileOpen, setMobileOpen] = useState<boolean>(false)
     const glosary = dict[lang]?.adminNav
     const store = useStore(useInterfaceStore, (state) => state)
+    const role: Role = user?.role ?? 'VIEWER'
 
-
-    const routes = [
+    const routes: IRoute[] = [
         {
             name: glosary.dashboardTitle,
             uri: '/admin/dashboard',
@@ -56,16 +57,29 @@ export const Body = ({
             uri: '/admin/properties',
             icon: FiHome
         },
+        ...(canViewAffiliates(role)
+            ? [
+                {
+                    name: glosary.affiliateTitle,
+                    uri: '/admin/affiliates',
+                    icon: FiCreditCard
+                },
+            ]
+            : []),
         {
-            name: glosary.affiliateTitle,
-            uri: '/admin/affiliates',
-            icon: FiCreditCard
+            name: glosary.usersTitle,
+            uri: '/admin/users',
+            icon: FiUsers
         },
-        {
-            name: glosary.trashTitle,
-            uri: '/admin/trash',
-            icon: FiTrash2
-        },
+        ...(canViewTrash(role)
+            ? [
+                {
+                    name: glosary.trashTitle,
+                    uri: '/admin/trash',
+                    icon: FiTrash2
+                },
+            ]
+            : []),
         {
             name: glosary.websiteTitle,
             uri: `/${lang}`,

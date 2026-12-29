@@ -23,6 +23,7 @@ import { cookies } from "next/headers"
 import countries from "@/app/utils/countries.json"
 import { slugify } from "@/app/utils/slug"
 import { invalidate, memo } from "@/server/memo"
+import { type Role, visibleRolesFor } from "@/app/utils/roles"
 
 const CATALOG_TTL = 60_000
 const LISTING_TTL = 30_000
@@ -59,21 +60,43 @@ export interface IUserData {
 	name: string
 	email: string
 	password: string
+	role?: Role
+	active?: boolean
 }
 export interface IUserUpdateData {
 	name?: string
 	email?: string
 	password?: string
+	role?: Role
+	active?: boolean
 }
 export interface IUserResult {
 	id: number
 	email: string
 	name: string | null
 	password: string
+	role: Role
+	active: boolean
+	createdAt: Date
 }
 export interface IUserSession {
 	name?: string | null | undefined
 	email?: string | null | undefined
+	role?: Role | null | undefined
+}
+export interface IUserListItem {
+	id: number
+	name: string | null
+	email: string
+	role: Role
+	active: boolean
+	createdAt: string
+	propertyCount: number
+}
+export interface IUserSearch {
+	search?: string
+	role?: Role
+	active?: boolean
 }
 export async function getUser(email: string) {
 	try {
@@ -103,7 +126,18 @@ export async function getUserById(id: number) {
 }
 export async function createUser(data: IUserData) {
 	try {
-		const user = await prisma.user.create({ data })
+		const user = await prisma.user.create({
+			data,
+			select: {
+				id: true,
+				name: true,
+				email: true,
+				role: true,
+				active: true,
+				createdAt: true,
+			},
+		})
+		return user
 	} catch (e) {
 		console.error(e)
 		throw e
@@ -111,11 +145,104 @@ export async function createUser(data: IUserData) {
 }
 export async function updateUser(id: number, data: IUserUpdateData) {
 	try {
-		const user = await prisma.user.update({ where: { id }, data })
+		const user = await prisma.user.update({
+			where: { id },
+			data,
+			select: {
+				id: true,
+				name: true,
+				email: true,
+				role: true,
+				active: true,
+				createdAt: true,
+			},
+		})
+		return user
 	} catch (e) {
 		console.error(e)
 		throw e
 	}
+}
+/**
+ * Lista usuarios respetando la jerarquia de visibilidad:
+ * cada rol solo puede ver usuarios de su mismo rol o de menor rango.
+ */
+export async function listUsers(
+	actorRole: Role,
+	filters: IUserSearch = {},
+	page: number = 1,
+	limit: number = 15
+): Promise<{ data: IUserListItem[]; meta: IMetaPaginate }> {
+	const allowedRoles = visibleRolesFor(actorRole)
+	const paging = normalizePage(page, limit)
+
+	// Si se solicita explicitamente un rol superior al del actor, no se filtra nada por encima ni se revela existencia
+	if (filters.role && !allowedRoles.includes(filters.role)) {
+		return {
+			data: [],
+			meta: buildMeta(0, paging.page, paging.limit),
+		}
+	}
+
+	const term = filters.search?.trim()
+	const where = {
+		role: filters.role ? filters.role : { in: allowedRoles },
+		...(typeof filters.active === "boolean" ? { active: filters.active } : {}),
+		...(term
+			? {
+					OR: [
+						{ name: { contains: term, mode: "insensitive" as const } },
+						{ email: { contains: term, mode: "insensitive" as const } },
+					],
+			  }
+			: {}),
+	}
+
+	const total = await prisma.user.count({ where })
+	const meta0 = buildMeta(total, paging.page, paging.limit)
+	const rows = await prisma.user.findMany({
+		where,
+		orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+		skip: (meta0.page - 1) * paging.limit,
+		take: paging.limit,
+		select: {
+			id: true,
+			name: true,
+			email: true,
+			role: true,
+			active: true,
+			createdAt: true,
+			_count: { select: { properties: true } },
+		},
+	})
+
+	const data: IUserListItem[] = rows.map((u) => ({
+		id: u.id,
+		name: u.name,
+		email: u.email,
+		role: u.role as Role,
+		active: u.active,
+		createdAt: u.createdAt.toISOString(),
+		propertyCount: u._count.properties,
+	}))
+
+	return {
+		data,
+		meta: buildMeta(total, paging.page, paging.limit),
+	}
+}
+export async function countActiveAdmins() {
+	return prisma.user.count({ where: { role: "ADMIN", active: true } })
+}
+export async function countUserProperties(id: number) {
+	// Cuenta tambien propiedades en papelera porque la FK publishedById sigue apuntando al usuario
+	return prisma.property.count({ where: { publishedById: id } })
+}
+export async function deleteUser(id: number) {
+	return prisma.user.delete({ where: { id } })
+}
+export async function invalidateUserResetTokens(userId: number) {
+	return prisma.passwordResetToken.deleteMany({ where: { userId } })
 }
 export async function getPropertyTypes() {
 	try {

@@ -4,8 +4,7 @@ import '../../globals.css'
 
 import 'react-toastify/dist/ReactToastify.css';
 import { Body } from '@/app/components/admin/body';
-import { auth } from '@/auth';
-import { redirect } from 'next/navigation';
+import { requirePanelPage } from '@/server/guard';
 import { cookies } from 'next/headers';
 import { SIDEBAR_COOKIE } from '@/app/components/admin/sidebarCookie';
 
@@ -46,13 +45,12 @@ export default async function RootLandingLayout(
     children
   } = props;
 
-  const session = await auth()
-  if (!session?.user) redirect(`/${lang}/auth/login`)
+  const user = await requirePanelPage(lang, "VIEWER")
   // Default open on desktop; only an explicit '0' cookie means closed.
   const initialOpen = (await cookies()).get(SIDEBAR_COOKIE)?.value !== '0'
   return (
     <html id='main' lang={lang}>
-      <Body lang={lang} user={session?.user} initialOpen={initialOpen}>
+      <Body lang={lang} user={{ name: user.name, email: user.email, role: user.role }} initialOpen={initialOpen}>
         {children}
       </Body>
     </html>

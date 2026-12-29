@@ -1,7 +1,7 @@
 import React from 'react'
 import { notFound } from 'next/navigation'
 import { showProperty } from '@/server/data'
-import { requireAdminPage } from '@/server/guard'
+import { requirePanelPage } from '@/server/guard'
 import { IEditInitial } from '@/app/utils/propertyEdit'
 import EditWizard from './editWizard'
 
@@ -19,10 +19,11 @@ const Edit: React.FC<IEdit> = async props => {
         id,
         lang
     } = params;
-  await requireAdminPage(params.lang)
+    await requirePanelPage(params.lang, "AGENT")
 
-    const propertyId = parseInt(id)
-    if (Number.isNaN(propertyId)) notFound()
+    if (!/^\d{1,10}$/.test(id)) notFound()
+    const propertyId = Number(id)
+    if (propertyId <= 0 || propertyId > 2_147_483_647) notFound()
     const property = await showProperty({ id: propertyId })
     if (!property) notFound()
     // Solo datos serializables: los Decimal de Prisma no pasan a componentes cliente

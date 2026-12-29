@@ -25,16 +25,22 @@ const Search: React.FC<ISearch> = async props => {
         lang
     } = params;
 
-    const filters = {
-        type: !!searchParams?.type && typeof searchParams?.type === 'string' && parseInt(searchParams?.type) ? true : false,
-        propertyTypeId: !!searchParams?.propertyType && typeof searchParams?.propertyType === 'string' ? parseInt(searchParams?.propertyType) : undefined,
-        address: !!searchParams?.address && typeof searchParams?.address === 'string' ? searchParams?.address : undefined,
-        active:true
-
+    const parsePositiveInt4 = (v: string | string[] | undefined) => {
+        if (typeof v !== 'string' || !/^\d{1,10}$/.test(v)) return undefined
+        const n = Number(v)
+        return n > 0 && n <= 2_147_483_647 ? n : undefined
     }
-    const page = !!searchParams?.page && typeof searchParams?.page === 'string' && parseInt(searchParams?.page) ? parseInt(searchParams?.page) : undefined
+    const rawAddress = typeof searchParams?.address === 'string' ? searchParams.address.trim().slice(0, 150) : undefined
+    const filters = {
+        type: searchParams?.type === '1' || searchParams?.type === 'true',
+        propertyTypeId: parsePositiveInt4(searchParams?.propertyType),
+        address: rawAddress || undefined,
+        active: true,
+    }
+    const parsedPage = parsePositiveInt4(searchParams?.page)
+    const page = parsedPage ? Math.min(parsedPage, 100_000) : undefined
     const glosaryData = dict[lang].data
-    const propertyType = await findPropertyType(filters.propertyTypeId || 0)
+    const propertyType = filters.propertyTypeId ? await findPropertyType(filters.propertyTypeId) : null
     const propertyTypeName = propertyType && propertyType.name in glosaryData ? glosaryData[propertyType.name as dataTranslate] : null
     const response = await indexProperty(filters, {}, page, undefined, true, 'card')
     const properties = response.data

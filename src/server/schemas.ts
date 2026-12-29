@@ -58,7 +58,17 @@ const propertyBase = {
 	title: text(200).min(1),
 	content: optionalText(10_000),
 	address: text(300).min(1),
-	thumbnail: z.url().max(500).optional(),
+	thumbnail: z
+		.url()
+		.max(500)
+		.refine((u) => {
+			try {
+				return new URL(u).protocol === "https:"
+			} catch {
+				return false
+			}
+		}, "URL de imagen invalida")
+		.optional(),
 	longitude: finite.min(-180).max(180).optional(),
 	latitude: finite.min(-90).max(90).optional(),
 	area: finite.min(0).max(1e7).optional(),
@@ -106,3 +116,26 @@ export const affiliateRegister = z.object({
 })
 export const affiliateRenew = z.object({ email, plan })
 export const stateCode = z.string().trim().min(2).max(10)
+
+export const userRole = z.enum(["ADMIN", "AGENT", "VIEWER"])
+export const userSearch = z.object({
+	search: optionalText(100),
+	role: userRole.optional(),
+	active: z.boolean().optional(),
+})
+export const userCreate = z.object({
+	name: text(120).min(1),
+	email,
+	password: z.string(),
+	confirm: z.string(),
+	role: userRole,
+})
+export const userUpdate = z.object({
+	name: text(120).min(1),
+	email,
+	role: userRole,
+})
+export const userResetPassword = z.object({
+	password: z.string(),
+	confirm: z.string(),
+})

@@ -33,7 +33,7 @@ describe('memo (sin DB)', () => {
 describe.skipIf(!hasDb)('rendimiento de datos', () => {
 	let ids: { user: number; country: number; currency: number; type: number }
 	const base = () => ({
-		content: 'Descripcion', address: 'Rue 1', area: 50, furnished: false, type: true, publishedById: ids.user,
+		content: 'Descripcion', address: 'Rue 1', area: 50, bedrooms: 2, bathrooms: 1, price: 1000, furnished: false, type: true, publishedById: ids.user,
 		countryId: ids.country, currencyId: ids.currency, propertyTypeId: ids.type,
 	})
 	beforeAll(async () => {

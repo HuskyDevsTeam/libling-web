@@ -29,7 +29,8 @@ export default function Footer({ lang }: { lang: "es" | "en" | "fr" }) {
     const handleClick = (currLang: string) => {
         let currentLocation = window.location.href
         currentLocation = currentLocation.replace(`/${lang}`, `/${currLang}`)
-        document.cookie = `NEXT_LOCALE=${currLang}; max-age=31536000; path=/`
+        const secure = window.location.protocol === 'https:' ? '; secure' : ''
+        document.cookie = `NEXT_LOCALE=${currLang}; max-age=31536000; path=/; samesite=lax${secure}`
         window.location.href = currentLocation
     }
     const handleSubmit = async (event: SyntheticEvent) => {
@@ -61,21 +62,21 @@ export default function Footer({ lang }: { lang: "es" | "en" | "fr" }) {
                         <br />
                         27 Bd Prince Henri L-1724  Luxembourg
                         <br />
-                        <a href="mailto:Info@libling.lu" target='_blank'>
+                        <a href="mailto:Info@libling.lu" target='_blank' rel='noopener noreferrer'>
                         Info@libling.lu 
                         </a>
                         /
-                        <a href="mailto:Affiliate@libling.lu" target='_blank'>
+                        <a href="mailto:Affiliate@libling.lu" target='_blank' rel='noopener noreferrer'>
                         Affiliate@libling.lu 
                         </a>
                         /
-                        <a href="mailto:Immo@libling.lu" target='_blank'>
+                        <a href="mailto:Immo@libling.lu" target='_blank' rel='noopener noreferrer'>
                         Immo@libling.lu 
                         </a>
                         <br />
-                        <a href="tel:+352691367757" target='_blank'>Telephone : +352 691 367 757 </a>
+                        <a href="tel:+352691367757" target='_blank' rel='noopener noreferrer'>Telephone : +352 691 367 757 </a>
                          /
-                        <a href="http://wa.me/+352691367757" target='_blank'> WhatsApp : Libling Solutions</a>
+                        <a href="https://wa.me/+352691367757" target='_blank' rel='noopener noreferrer'> WhatsApp : Libling Solutions</a>
                         <br />
                         Banque
                         <br />

@@ -17,8 +17,15 @@ import { Metadata, ResolvingMetadata } from 'next'
 import { notFound, permanentRedirect } from 'next/navigation'
 
 // Las URLs antiguas usaban el id numérico: /immo/12
-const findProperty = (slug: string) =>
-    /^\d+$/.test(slug) ? showActiveProperty({ id: parseInt(slug) }) : showActiveProperty({ slug })
+const MAX_INT4 = 2_147_483_647
+const findProperty = (slug: string) => {
+    if (!slug || slug.length > 200) return Promise.resolve(null)
+    if (/^\d+$/.test(slug)) {
+        const id = Number(slug)
+        return Number.isSafeInteger(id) && id > 0 && id <= MAX_INT4 ? showActiveProperty({ id }) : Promise.resolve(null)
+    }
+    return showActiveProperty({ slug })
+}
 
 interface IDetail {
     params: Promise<{

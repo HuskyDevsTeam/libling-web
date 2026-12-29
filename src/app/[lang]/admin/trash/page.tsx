@@ -5,7 +5,7 @@ import { IPage } from '../layout'
 import { poppinsMedium } from '@/app/fonts'
 import Link from 'next/link'
 import { listTrash } from '@/server/data'
-import { requireAdminPage } from '@/server/guard'
+import { requirePanelPage } from '@/server/guard'
 import { RETENTION_DAYS } from '@/server/maintenance'
 import TrashList from '@/app/components/admin/trashList'
 
@@ -14,7 +14,7 @@ const daysLeft = (deletedAt: Date | null) => Math.max(0, Math.ceil(RETENTION_DAY
 
 const Trash: React.FC<IPage> = async props => {
   const { lang } = await props.params
-  await requireAdminPage(lang)
+  await requirePanelPage(lang, "AGENT")
   const glosaryNav = dict[lang]?.adminNav
   const glosary = dict[lang]?.adminTrash
   const trash = await listTrash()

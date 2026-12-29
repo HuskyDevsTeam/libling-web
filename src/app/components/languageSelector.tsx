@@ -18,7 +18,8 @@ export const LanguageSelector = ({ lang }: { lang: "es" | "en" | "fr" }) => {
         if (currLang) {
             let currentLocation = window.location.href
             currentLocation = currentLocation.replace(`/${lang}`, `/${currLang}`)
-            document.cookie = `NEXT_LOCALE=${currLang}; max-age=31536000; path=/`
+            const secure = window.location.protocol === 'https:' ? '; secure' : ''
+            document.cookie = `NEXT_LOCALE=${currLang}; max-age=31536000; path=/; samesite=lax${secure}`
             window.location.replace(currentLocation)
 
         }

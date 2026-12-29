@@ -12,13 +12,25 @@ datasource db {
   directUrl = env("POSTGRES_URL_NON_POOLING") // uses a direct connection
 }
 
+enum UserRole {
+  ADMIN
+  AGENT
+  VIEWER
+}
+
 model User {
   id          Int                  @id @default(autoincrement())
   email       String               @unique
   name        String?
   password    String
+  role        UserRole             @default(ADMIN)
+  active      Boolean              @default(true)
+  createdAt   DateTime             @default(now())
   properties  Property[]
   resetTokens PasswordResetToken[]
+
+  @@index([role])
+  @@index([active])
 }
 
 // Token de restablecimiento de contraseña: solo se guarda el hash (SHA-256) del token enviado por correo.
