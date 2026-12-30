@@ -6,6 +6,7 @@ import { poppinsMedium } from '@/app/fonts'
 import styles from './page.module.css'
 import globalStyles from '@/app/globals.module.css'
 import { dict } from '@/app/utils';
+import { formatPrice } from '@/app/utils/price';
 import { IPageSync as IPage } from '../../layout';
 import { getCountries, getCurrencies, getPropertyTypes } from '@/services'
 import { ISelectElement } from '@/app/interfaces'
@@ -278,7 +279,7 @@ const Preview: React.FC<IPreview> = ({ params: { lang }, onNext, onGo, files, fa
                             <span className={styles.sectionDescription}>
                                 {findByKey(currency, store?.form_5?.currency)}
                                 {" "}
-                                {parseFloat(store?.form_5?.price || '0').toLocaleString('en-US')}
+                                {formatPrice(parseFloat(store?.form_5?.price || '0'))}
                                 {store?.form_1?.type ? null : ` / ${findByKey(rentPaymentPeriods, store?.form_5?.frecuency)}`}
                             </span>
                         </div>

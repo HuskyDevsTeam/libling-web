@@ -1,6 +1,7 @@
 import React from 'react'
 import styles from './page.module.css'
 import { dict } from '@/app/utils'
+import { formatPrice } from '@/app/utils/price'
 import { showProperty } from '@/server/data'
 import { requirePanelPage } from '@/server/guard'
 import { canManageProperties } from '@/app/utils/roles'
@@ -88,7 +89,7 @@ const Detail: React.FC<IDetail> = async props => {
                             <span>
                                 {property?.currency.symbol}
                                 {" "}
-                                {property?.price?.toNumber()?.toLocaleString('en-US')}
+                                {formatPrice(property?.price?.toNumber())}
                             </span>
                             {
                                 !!property?.frecuency

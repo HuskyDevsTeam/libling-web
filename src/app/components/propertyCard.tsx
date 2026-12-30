@@ -9,6 +9,7 @@ import IconBed from './icons/iconBed'
 import IconBath from './icons/iconBath'
 import { poppinsMedium } from '../fonts'
 import { useRouter } from 'next/navigation'
+import { formatPrice } from '@/app/utils/price'
 
 interface IPropertyCard {
     thumbnail?: string
@@ -37,7 +38,7 @@ const PropertyCard: React.FC<IPropertyCard> = ({ thumbnail, location, currency, 
                     }
                     {
                         !!price &&
-                        <span className={styles.price} style={poppinsMedium.style}>{price.toLocaleString('en-US')}</span>
+                        <span className={styles.price} style={poppinsMedium.style}>{formatPrice(price)}</span>
                     }
                     {
                         !!frecuency &&

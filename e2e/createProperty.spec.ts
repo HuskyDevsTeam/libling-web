@@ -69,4 +69,5 @@ test('registrar un inmueble recorre los 5 pasos y llega a la vista previa con lo
 	await expect(page.getByText('Piso nuevo e2e').first()).toBeVisible()
 	await expect(page.getByText('Rue de Test 1, Luxembourg').first()).toBeVisible()
 	await expect(page.getByText(`Tipo ${tag}`).first()).toBeVisible()
+	await expect(page.getByText(/250\.000/).first()).toBeVisible()
 })

@@ -7,6 +7,7 @@ import { poppinsMedium } from '@/app/fonts'
 import { rentPaymentPeriods } from '@/app/utils/data'
 import { dataTranslate, langType } from '@/app/interfaces'
 import { dict } from '@/app/utils'
+import { formatPrice } from '@/app/utils/price'
 import { FiEdit2, FiEye, FiTrash } from 'react-icons/fi'
 import placeholder from '@/app/img/100.jpeg'
 
@@ -64,7 +65,7 @@ const PropertyListItem: React.FC<IListItem> = ({ item, lang, canEdit = true, onS
                     }
                     {
                         !!item.price &&
-                        <span className={styles.price} style={poppinsMedium.style}>{item.price.toLocaleString('en-US')}</span>
+                        <span className={styles.price} style={poppinsMedium.style}>{formatPrice(item.price)}</span>
                     }
                     {
                         (item.frecuency !== '0') &&
