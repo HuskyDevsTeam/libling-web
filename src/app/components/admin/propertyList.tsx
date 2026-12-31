@@ -704,12 +704,12 @@ const PropertyList: React.FC<IPropertyList> = ({
                                             <div className={shared.summaryStack}>
                                                 {summary.saleTotals.map((t) => (
                                                     <span key={`s-${t.symbol}`} className={shared.summaryMetric}>
-                                                        ∑ {t.symbol} {formatPrice(t.total)}
+                                                        {glosaryTable.totalLabel}: {t.symbol} {formatPrice(t.total)}
                                                     </span>
                                                 ))}
                                                 {summary.rentTotals.map((t) => (
                                                     <span key={`r-${t.symbol}`} className={shared.summaryMuted}>
-                                                        ∑ {t.symbol} {formatPrice(t.total)} ({glosaryTable.rentShort})
+                                                        {glosaryTable.totalLabel} ({glosaryTable.rentShort}): {t.symbol} {formatPrice(t.total)}
                                                     </span>
                                                 ))}
                                                 {summary.saleTotals.length === 0 && summary.rentTotals.length === 0 && (
@@ -750,12 +750,12 @@ const PropertyList: React.FC<IPropertyList> = ({
                                 <div className={shared.mobileSummaryGrid}>
                                     {summary.saleTotals.map((t) => (
                                         <span key={`ms-${t.symbol}`} className={shared.summaryMetric}>
-                                            ∑ {t.symbol} {formatPrice(t.total)}
+                                            {glosaryTable.totalLabel}: {t.symbol} {formatPrice(t.total)}
                                         </span>
                                     ))}
                                     {summary.rentTotals.map((t) => (
                                         <span key={`mr-${t.symbol}`} className={shared.summaryMuted}>
-                                            ∑ {t.symbol} {formatPrice(t.total)} ({glosaryTable.rentShort})
+                                            {glosaryTable.totalLabel} ({glosaryTable.rentShort}): {t.symbol} {formatPrice(t.total)}
                                         </span>
                                     ))}
                                     {summary.saleCount > 0 && (

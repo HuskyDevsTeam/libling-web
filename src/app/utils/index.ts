@@ -317,6 +317,7 @@ export const dict = {
 			inactiveShort: "inactivos",
 			overdueShort: "en mora",
 			propertiesSum: "Total inmuebles",
+			totalLabel: "Total",
 		},
 		adminTrash: {
 			title: "Papelera",
@@ -1230,6 +1231,7 @@ export const dict = {
 			inactiveShort: "inactive",
 			overdueShort: "overdue",
 			propertiesSum: "Total properties",
+			totalLabel: "Total",
 		},
 		adminTrash: {
 			title: "Trash",
@@ -2142,6 +2144,7 @@ export const dict = {
 			inactiveShort: "inactifs",
 			overdueShort: "en retard",
 			propertiesSum: "Total des biens",
+			totalLabel: "Total",
 		},
 		adminTrash: {
 			title: "Corbeille",

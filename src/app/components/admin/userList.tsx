@@ -873,7 +873,9 @@ export default function UserList({ lang, initialData, metaData, currentUser }: U
 											</div>
 										</td>
 										<td>
-											<span className={shared.summaryMetric}>∑ {summary.totalProperties}</span>
+											<span className={shared.summaryMetric}>
+												{glosaryTable.totalLabel}: {summary.totalProperties}
+											</span>
 										</td>
 										<td />
 										{isAdmin && <td />}
@@ -888,7 +890,7 @@ export default function UserList({ lang, initialData, metaData, currentUser }: U
 								</div>
 								<div className={shared.mobileSummaryGrid}>
 									<span className={shared.summaryMetric}>
-										{glosaryTable.propertiesSum}: ∑ {summary.totalProperties}
+										{glosaryTable.propertiesSum}: {summary.totalProperties}
 									</span>
 									{summary.activeCount > 0 && (
 										<span className={shared.summaryPillGreen}>{summary.activeCount} {glosaryTable.activeShort}</span>

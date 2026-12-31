@@ -382,7 +382,9 @@ test('Admin v2: enlaces duales, CSV selectivo, ordenamiento por columna, filtros
 	const summaryRow = page.getByTestId('properties-summary-row')
 	await expect(summaryRow).toBeVisible()
 	await expect(summaryRow).toContainText('2 en pantalla')
+	await expect(summaryRow).toContainText('Total:')
 	await expect(summaryRow).toContainText('1.560.000')
+	await expect(summaryRow).not.toContainText('∑')
 
 	// Seleccionar solo el inmueble economico -> actualiza resumen y enlace CSV selectivo
 	await page.getByTestId(`select-property-${ids.cheapId}`).check()
