@@ -2,9 +2,12 @@ import React from 'react'
 import styles from './page.module.css'
 import { dict } from '@/app/utils'
 import { formatPrice } from '@/app/utils/price'
-import { showActiveProperty } from '@/server/data'
+import { formatPropertyRef } from '@/app/utils/propertyRef'
+import { getSimilarProperties, showActiveProperty } from '@/server/data'
 import ImageGallery from '@/app/components/imageGallery'
 import InnerNav from '@/app/components/innerNav'
+import PropertyActions from '@/app/components/propertyActions'
+import PropertyCard from '@/app/components/propertyCard'
 import { poppinsMedium, poppinsRegular } from '@/app/fonts'
 import { combustiblesCalefaccion, mecanismosCalefaccion, medidasAreaTerrenos, mediosCalefaccion, rentPaymentPeriods } from '@/app/utils/data'
 import IconArea from '@/app/components/icons/iconArea'
@@ -27,6 +30,14 @@ const findProperty = (slug: string) => {
     }
     return showActiveProperty({ slug })
 }
+
+const safeJsonLd = (data: unknown) =>
+    JSON.stringify(data)
+        .replace(/</g, '\\u003c')
+        .replace(/>/g, '\\u003e')
+        .replace(/&/g, '\\u0026')
+        .replace(/\u2028/g, '\\u2028')
+        .replace(/\u2029/g, '\\u2029')
 
 interface IDetail {
     params: Promise<{
@@ -65,7 +76,18 @@ const Detail: React.FC<IDetail> = async props => {
     if (!property) notFound()
     // URL antigua (id numérico) -> redirección permanente a la URL semántica
     if (slug !== property.slug) permanentRedirect(`/${lang}/immo/${property.slug}`)
-    const mapStyle = await getMapStyles()
+    const [mapStyle, similarProperties] = await Promise.all([
+        getMapStyles(),
+        getSimilarProperties(
+            {
+                id: property.id,
+                type: property.type,
+                countryId: property.countryId,
+                propertyTypeId: property.propertyTypeId,
+            },
+            4
+        ),
+    ])
     const glosary = dict[lang].immo
     const glosaryAdmin = dict[lang].adminProperties
     const glosaryData = dict[lang].data
@@ -75,18 +97,96 @@ const Detail: React.FC<IDetail> = async props => {
     const findByKey = (array: ISelectElement[], key: number | undefined) => {
         return array.find(el => key?.toString() === el.key.toString())?.value
     }
+
+    const baseUrl = (process.env.APP_URL || 'https://libling.lu').replace(/\/+$/, '')
+    const publicUrl = `${baseUrl}/${lang}/immo/${property.slug}`
+    const refCode = formatPropertyRef(property.id)
+    const priceNumber = property.price?.toNumber()
+    const frecuencyLabel = property.frecuency
+        ? rentPaymentPeriods.find(el => el.key.toString() === property.frecuency?.toString())?.value
+        : undefined
+    const formattedPriceText = `${property.currency.symbol} ${formatPrice(priceNumber)}${frecuencyLabel ? ` / ${frecuencyLabel}` : ''}`
+    const whatsappText = glosary.whatsappMessage
+        .replace('{ref}', refCode)
+        .replace('{title}', property.title)
+        .replace('{price}', formattedPriceText)
+        .replace('{url}', publicUrl)
+    const whatsappUrl = `https://wa.me/352691367757?text=${encodeURIComponent(whatsappText)}`
+
+    const images = Array.from(
+        new Set([property.thumbnail, ...property.PropertyImage.map((img) => img.path)].filter((u): u is string => !!u))
+    )
+    const jsonLd = {
+        '@context': 'https://schema.org',
+        '@type': 'RealEstateListing',
+        name: property.title,
+        description: property.content || property.title,
+        url: publicUrl,
+        identifier: refCode,
+        datePosted: property.createdAt.toISOString(),
+        ...(images.length > 0 ? { image: images } : {}),
+        ...(priceNumber !== undefined
+            ? {
+                  offers: {
+                      '@type': 'Offer',
+                      price: priceNumber,
+                      priceCurrency: property.currency.code,
+                      availability: 'https://schema.org/InStock',
+                      url: publicUrl,
+                  },
+              }
+            : {}),
+        address: {
+            '@type': 'PostalAddress',
+            streetAddress: property.address,
+            addressCountry: property.country.code,
+        },
+        ...(property.area
+            ? {
+                  floorSize: {
+                      '@type': 'QuantitativeValue',
+                      value: property.area.toNumber(),
+                      unitCode: 'MTK',
+                  },
+              }
+            : {}),
+        ...(property.bedrooms ? { numberOfRooms: property.bedrooms.toNumber() } : {}),
+        ...(property.bathrooms ? { numberOfBathroomsTotal: property.bathrooms.toNumber() } : {}),
+    }
+
     return (<>
-        <InnerNav text={glosary.backList} />
+        <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
+        />
+        <div className="no-print">
+            <InnerNav text={glosary.backList} />
+        </div>
         <div className={styles.card}>
+            <div className={styles.printHeader}>
+                <div>
+                    <strong className={styles.printBrand}>LIBLING IMMO</strong>
+                    <span className={styles.printSubtitle}>{glosary.printSubtitle}</span>
+                </div>
+                <div className={styles.printMeta}>
+                    <span className={styles.printRef}>{glosary.refLabel} {refCode}</span>
+                    <span className={styles.printUrl}>{publicUrl}</span>
+                </div>
+            </div>
             <div className={styles.head}>
                 <ImageGallery images={property?.PropertyImage} thumbnail={property?.thumbnail} />
                 <div className={styles.summaryContainer}>
                     <div className={styles.textContainer}>
-                        <h4 className={styles.type} style={poppinsRegular.style}>
-                            {
-                                `${property?.propertyType?.name && property?.propertyType?.name in glosaryData ? glosaryData[property.propertyType.name as dataTranslate] : property?.propertyType.name} ${glosary.miniatureConector} ${property?.type ? glosaryAdmin.formLabelSale.toLocaleLowerCase() : glosaryAdmin.formLabelRent.toLocaleLowerCase()}`
-                            }
-                        </h4>
+                        <div className={styles.metaRow}>
+                            <h4 className={styles.type} style={poppinsRegular.style}>
+                                {
+                                    `${property?.propertyType?.name && property?.propertyType?.name in glosaryData ? glosaryData[property.propertyType.name as dataTranslate] : property?.propertyType.name} ${glosary.miniatureConector} ${property?.type ? glosaryAdmin.formLabelSale.toLocaleLowerCase() : glosaryAdmin.formLabelRent.toLocaleLowerCase()}`
+                                }
+                            </h4>
+                            <span className={styles.refPill} data-testid="property-ref-badge">
+                                {glosary.refLabel} {refCode}
+                            </span>
+                        </div>
                         <h1 className={styles.title} style={poppinsMedium.style}>
                             {property?.title}
                         </h1>
@@ -94,14 +194,14 @@ const Detail: React.FC<IDetail> = async props => {
                             <span>
                                 {property?.currency.symbol}
                                 {" "}
-                                {formatPrice(property?.price?.toNumber())}
+                                {formatPrice(priceNumber)}
                             </span>
                             {
-                                !!property?.frecuency
+                                !!frecuencyLabel
                                 &&
                                 <span className={styles.frecuency}>
                                     {" / "}
-                                    {rentPaymentPeriods.find(el => el.key.toString() === property?.frecuency?.toString())?.value}
+                                    {frecuencyLabel}
                                 </span>
                             }
                         </h3>
@@ -127,11 +227,19 @@ const Detail: React.FC<IDetail> = async props => {
                             </span>
                         </span>
                     </div>
-                    <div className={styles.buttonContainer}>
+                    <div className={`${styles.buttonContainer} no-print`}>
                         <Button title={'Whatsapp'} type='secondary'
-                            icon='ws' goTo={`https://api.whatsapp.com/send?phone=${352691367757}`}/>
+                            icon='ws' goTo={whatsappUrl}/>
                         <Button title={glosary.askFor} type='outline' goTo='#contact' />
                     </div>
+                    <PropertyActions
+                        title={property.title}
+                        refCode={refCode}
+                        url={publicUrl}
+                        shareLabel={glosary.shareButton}
+                        copiedLabel={glosary.linkCopied}
+                        printLabel={glosary.printPdfButton}
+                    />
                 </div>
             </div>
             <div className={styles.section}>
@@ -139,7 +247,9 @@ const Detail: React.FC<IDetail> = async props => {
                 <p className={styles.address}>
                     {property?.address}
                 </p>
-                <CustomMap width={1060} height={300} mapStyle={mapStyle} zoom={10} latitude={property?.latitude?.toNumber() || 0} longitude={property?.longitude?.toNumber() || 0} />
+                <div className="no-print">
+                    <CustomMap width={1060} height={300} mapStyle={mapStyle} zoom={10} latitude={property?.latitude?.toNumber() || 0} longitude={property?.longitude?.toNumber() || 0} />
+                </div>
             </div>
             <div className={styles.section}>
                 <h3 className={styles.sectionTitle}>{glosaryAdmin.previewSectionTitle_2}</h3>
@@ -391,6 +501,43 @@ const Detail: React.FC<IDetail> = async props => {
                 </div>
             </div>
         </div>
+        {similarProperties.length > 0 && (
+            <section className={`${styles.similarSection} no-print`} data-testid="similar-properties-section">
+                <h2 className={styles.similarTitle} style={poppinsMedium.style}>
+                    {glosary.similarTitle}
+                </h2>
+                <div className={styles.similarGrid}>
+                    {similarProperties.map((el) => (
+                        <PropertyCard
+                            key={el.id}
+                            slug={el.slug}
+                            refCode={formatPropertyRef(el.id)}
+                            location={el.country.name}
+                            currency={el.currency.symbol}
+                            price={el.price}
+                            frecuency={
+                                el.frecuency
+                                    ? rentPaymentPeriods.find((element) => el.frecuency?.toString() === element.key.toString())?.value
+                                    : undefined
+                            }
+                            subtitle={`${
+                                el.propertyType.name in glosaryData
+                                    ? glosaryData[el.propertyType.name as dataTranslate]
+                                    : el.propertyType.name
+                            } ${glosary.miniatureConector} ${
+                                el.type
+                                    ? glosaryAdmin.formLabelSale.toLocaleLowerCase()
+                                    : glosaryAdmin.formLabelRent.toLocaleLowerCase()
+                            }`}
+                            area={`${el.area} m${"\u00B2"}`}
+                            bedrooms={el.bedrooms?.toString()}
+                            bathrooms={el.bathrooms?.toString()}
+                            thumbnail={(el.thumbnailWebp || el.thumbnail)?.toString()}
+                        />
+                    ))}
+                </div>
+            </section>
+        )}
     </>
     )
 }

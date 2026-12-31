@@ -137,21 +137,33 @@
 
 .container {
   max-width: 1160px;
+  width: 100%;
   margin: 32px auto;
+  padding: 0 16px;
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: 28px;
+}
+
+.headerRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
 }
 
 .titleContainer {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
 }
 
 .title {
-  font-size: 24px;
+  font-size: clamp(20px, 3vw, 24px);
   color: #000000DE;
+  overflow-wrap: anywhere;
 }
 
 .subtitle {
@@ -166,5 +178,16 @@
   gap: 24px;
   justify-content: center;
   align-items: center;
+}
+
+@media (max-width: 640px) {
+  .container {
+    margin: 20px auto;
+    gap: 20px;
+  }
+
+  .headerRow {
+    align-items: stretch;
+  }
 }
 

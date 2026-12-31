@@ -13,7 +13,7 @@ import { useInterfaceStore } from '@/app/hooks/useInterfaceStore'
 import InputSelectMini from './inputSelecMini'
 import { getAffiliates, showAffiliate } from '@/services'
 import { IAffiliateShow, IMetaPaginate } from '@/app/interfaces/models'
-import { FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight } from 'react-icons/fi'
+import { FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight, FiDownload } from 'react-icons/fi'
 import Modal from './modal'
 import { toast } from 'react-toastify'
 import CustomToast from '../toast'
@@ -222,6 +222,10 @@ const AffiliateList: React.FC<IAffiliateList> = ({ lang, initialData, metaData }
                     <h2 className={styles.cardTitle} style={poppinsMedium.style}>{glosary.indexTitle}</h2>
                     <div className={styles.listTools}>
                         <InputSearch placeholder={glosaryImmo.headerButton} value={search} onChange={handleSearch} />
+                        <a href="/api/admin/export/affiliates" download className={styles.exportBtn} data-testid="export-affiliates-csv">
+                            <FiDownload aria-hidden="true" />
+                            <span>{glosary.exportCsv}</span>
+                        </a>
                     </div>
                 </div>
             </div>

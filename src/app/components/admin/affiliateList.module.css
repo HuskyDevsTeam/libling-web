@@ -17,19 +17,50 @@
 .cardHeader {
     display: flex;
     flex-direction: row;
+    flex-wrap: wrap;
     justify-content: space-between;
-    align-items: flex-start;
-    gap: 40px;
+    align-items: center;
+    gap: 16px 24px;
     padding-bottom: 24px;
 }
 
 .listTools {
     display: flex;
     flex-direction: row;
-    justify-content: center;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     align-items: center;
-    gap: 20px;
+    gap: 12px;
+}
 
+.exportBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid #00000024;
+    background-color: #fff;
+    color: #000000DE;
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.exportBtn:hover {
+    background-color: #F4F7FE;
+    border-color: #1973FA;
+    color: #1973FA;
+}
+
+.exportBtn:focus-visible {
+    outline: 2px solid #1973FA;
+    outline-offset: 2px;
 }
 
 .cardTitle {

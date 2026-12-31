@@ -21,6 +21,7 @@ const adminActions: Array<[string, () => Promise<unknown>]> = [
 	['createProperty', () => actions.createProperty({} as never)],
 	['updateProperty', () => actions.updateProperty(1, { title: 'x' })],
 	['deleteProperty', () => actions.deleteProperty(1)],
+	['duplicateProperty', () => actions.duplicateProperty(1)],
 	['activeMultipleProperty', () => actions.activeMultipleProperty([1])],
 	['deactivateMultipleProperty', () => actions.deactivateMultipleProperty([1])],
 	['createPropertyType', () => actions.createPropertyType({ name: 'a', code: 'A' })],

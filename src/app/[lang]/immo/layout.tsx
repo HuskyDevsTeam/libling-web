@@ -61,15 +61,19 @@ export default async function RootLandingLayout(
   return (
     <html lang={lang} style={{ backgroundColor: '#FAFAFA', color: '#000000DE' }}>
       <body style={poppinsRegular.style} className={styles.layout}>
-        <ToastContainer />
-        <NavbarImmo lang={lang} country={country} />
-        {children}
-        <ContactSection lang={lang} />
-        <div className={styles.contactForm}>
-          <ContactForm lang={lang} />
+        <div className="no-print">
+          <ToastContainer />
+          <NavbarImmo lang={lang} country={country} />
         </div>
-        <FooterImmo lang={lang} />
-        <CookieConsent lang={lang} analyticsId={process.env.GOOGLE_ANALYTICS || undefined} />
+        {children}
+        <div className="no-print">
+          <ContactSection lang={lang} />
+          <div className={styles.contactForm}>
+            <ContactForm lang={lang} />
+          </div>
+          <FooterImmo lang={lang} />
+          <CookieConsent lang={lang} analyticsId={process.env.GOOGLE_ANALYTICS || undefined} />
+        </div>
       </body>
     </html>
   )

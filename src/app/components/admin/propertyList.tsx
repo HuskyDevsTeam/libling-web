@@ -13,9 +13,9 @@ import PropertyListItem from './propertyListItem'
 import useStore from '@/app/hooks/useStore'
 import { useInterfaceStore } from '@/app/hooks/useInterfaceStore'
 import InputSelectMini from './inputSelecMini'
-import { activeMultipleProperty, deactivateMultipleProperty, deleteProperty, indexProperty } from '@/services'
+import { activeMultipleProperty, deactivateMultipleProperty, deleteProperty, duplicateProperty, indexProperty } from '@/services'
 import { IMetaPaginate } from '@/app/interfaces/models'
-import { FiPlus, FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight, FiEdit2, FiHome, FiMonitor, FiPause, FiPlay } from 'react-icons/fi'
+import { FiPlus, FiChevronLeft, FiChevronRight, FiChevronsLeft, FiChevronsRight, FiDownload, FiEdit2, FiHome, FiMonitor, FiPause, FiPlay } from 'react-icons/fi'
 import Modal from './modal'
 import { toast } from 'react-toastify'
 import CustomToast from '../toast'
@@ -123,6 +123,18 @@ const PropertyList: React.FC<IPropertyList> = ({ lang, initialData, metaData, ca
         await fetchProperties()
         setSelected([])
         store?.setLoading(false)
+    }
+    const handleDuplicate = async (id: number) => {
+        store?.setLoading(true)
+        try {
+            await duplicateProperty(id, glosary.copyLabel)
+            toast.success(<CustomToast type='success' title={glosaryImmo.success} content={glosary.toastDuplicate} />, { theme: 'colored', icon: false, style: { backgroundColor: '#00C851', maxWidth: 450, padding: 24, borderRadius: 10 } })
+            await fetchProperties()
+        } catch {
+            toast.error(<CustomToast type='error' title={lang === 'fr' ? 'Erreur' : 'Error'} content={dict[lang].adminNav.genericError} />, { theme: 'colored', icon: false, style: { backgroundColor: '#FF4444', maxWidth: 450, padding: 24, borderRadius: 10 } })
+        } finally {
+            store?.setLoading(false)
+        }
     }
     const handlePreview = () => { setOpenPreview(true) }
     const handleNextPreview = () => { }
@@ -249,6 +261,10 @@ const PropertyList: React.FC<IPropertyList> = ({ lang, initialData, metaData, ca
                     <h2 className={styles.cardTitle} style={poppinsMedium.style}>{glosary.indexTitle}</h2>
                     <div className={styles.listTools}>
                         <InputSearch placeholder={glosaryImmo.headerButton} value={search} onChange={handleSearch} />
+                        <a href="/api/admin/export/properties" download className={styles.exportBtn} data-testid="export-properties-csv">
+                            <FiDownload aria-hidden="true" />
+                            <span>{glosary.exportCsv}</span>
+                        </a>
                         {canEdit && (
                             <div className={styles.registerDesktop}>
                                 <Button title={glosary.formButtonRegister} goTo={'/admin/properties/create'} type='main' />
@@ -291,7 +307,7 @@ const PropertyList: React.FC<IPropertyList> = ({ lang, initialData, metaData, ca
                         {
                             properties?.map((el, index) => (
 
-                                <PropertyListItem key={index} item={el} lang={lang} canEdit={canEdit} onSelect={handleSelect} isChecked={selected.some(element => el.id === element)} onDelete={handleDelete} onPreview={(id) => { router.push(`/admin/properties/${id}`) }} onEdit={(id) => { router.push(`/admin/properties/${id}/edit`) }} />
+                                <PropertyListItem key={index} item={el} lang={lang} canEdit={canEdit} onSelect={handleSelect} isChecked={selected.some(element => el.id === element)} onDelete={handleDelete} onDuplicate={handleDuplicate} onPreview={(id) => { router.push(`/admin/properties/${id}`) }} onEdit={(id) => { router.push(`/admin/properties/${id}/edit`) }} />
                             ))
                         }
                     </tbody>

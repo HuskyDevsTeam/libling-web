@@ -10,8 +10,6 @@ import { deleteObject, getObject, keyFromUrl, putObject } from "./storage.ts"
  */
 export const RETENTION_DAYS = 90
 
-const keysOf = (urls: (string | null | undefined)[]) => urls.map((u) => (u ? keyFromUrl(u) : null)).filter((k): k is string => !!k)
-
 export async function purgeDeleted(prisma: PrismaClient, now = new Date()) {
 	const limit = new Date(now.getTime() - RETENTION_DAYS * 24 * 60 * 60 * 1000)
 	const result = { properties: 0, images: 0, files: 0, fileErrors: 0 }
@@ -27,26 +25,64 @@ export async function purgeDeleted(prisma: PrismaClient, now = new Date()) {
 		}
 	}
 	const select = { id: true, path: true, thumbPath: true, originalKey: true } as const
-	const fileKeys = (img: { path: string; thumbPath: string | null; originalKey: string | null }) => [
-		...keysOf([img.path, img.thumbPath]),
-		...(img.originalKey ? [img.originalKey] : []),
-	]
 
-	// Inmuebles: primero sus archivos, luego la fila (las imagenes y demas hijos se borran en cascada)
+	const isUrlShared = async (url: string, excludePropertyId?: number, excludeImageId?: number) => {
+		const [otherImg, otherProp] = await Promise.all([
+			prisma.propertyImage.findFirst({
+				where: {
+					...(excludePropertyId ? { propertyId: { not: excludePropertyId } } : {}),
+					...(excludeImageId ? { id: { not: excludeImageId } } : {}),
+					OR: [{ path: url }, { thumbPath: url }],
+				},
+				select: { id: true },
+			}),
+			prisma.property.findFirst({
+				where: {
+					...(excludePropertyId ? { id: { not: excludePropertyId } } : {}),
+					OR: [{ thumbnail: url }, { thumbnailWebp: url }],
+				},
+				select: { id: true },
+			}),
+		])
+		return Boolean(otherImg || otherProp)
+	}
+
+	const unsharedKeys = async (
+		urls: (string | null | undefined)[],
+		extraKeys: (string | null | undefined)[],
+		excludePropertyId?: number,
+		excludeImageId?: number
+	) => {
+		const safe: string[] = []
+		const uniqueUrls = Array.from(new Set(urls.filter((u): u is string => !!u)))
+		for (const u of uniqueUrls) {
+			const k = keyFromUrl(u)
+			if (!k) continue
+			if (!(await isUrlShared(u, excludePropertyId, excludeImageId))) safe.push(k)
+		}
+		for (const k of extraKeys) {
+			if (k) safe.push(k)
+		}
+		return safe
+	}
+
+	// Inmuebles: primero sus archivos (solo si no son compartidos por un duplicado), luego la fila
 	const properties = await prisma.property.findMany({
 		where: { deletedAt: { lt: limit } },
 		select: { id: true, thumbnail: true, thumbnailWebp: true, PropertyImage: { select } },
 		take: 200,
 	})
 	for (const p of properties) {
-		await removeFiles([...p.PropertyImage.flatMap(fileKeys), ...keysOf([p.thumbnail, p.thumbnailWebp])])
+		const urls = [...p.PropertyImage.flatMap((img) => [img.path, img.thumbPath]), p.thumbnail, p.thumbnailWebp]
+		const origKeys = p.PropertyImage.map((img) => img.originalKey)
+		await removeFiles(await unsharedKeys(urls, origKeys, p.id))
 		await prisma.property.delete({ where: { id: p.id } })
 		result.properties++
 	}
 	// Imagenes sueltas borradas (el inmueble sigue activo)
 	const images = await prisma.propertyImage.findMany({ where: { deletedAt: { lt: limit } }, select, take: 500 })
 	for (const img of images) {
-		await removeFiles(fileKeys(img))
+		await removeFiles(await unsharedKeys([img.path, img.thumbPath], [img.originalKey], undefined, img.id))
 		await prisma.propertyImage.delete({ where: { id: img.id } })
 		result.images++
 	}

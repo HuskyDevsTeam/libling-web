@@ -2,6 +2,7 @@ import React from 'react'
 import styles from './page.module.css'
 import { dict } from '@/app/utils'
 import { formatPrice } from '@/app/utils/price'
+import { formatPropertyRef } from '@/app/utils/propertyRef'
 import { showProperty } from '@/server/data'
 import { requirePanelPage } from '@/server/guard'
 import { canManageProperties } from '@/app/utils/roles'
@@ -78,6 +79,9 @@ const Detail: React.FC<IDetail> = async props => {
                                         {glosaryAdmin.inactivePub}
                                     </span>
                             }
+                            <span className={styles.badge} style={{ marginLeft: 8, marginRight: 8 }}>
+                                {glosary.refLabel} {formatPropertyRef(property.id)}
+                            </span>
                             {
                                 `${property?.propertyType?.name && property?.propertyType?.name in glosaryData ? glosaryData[property.propertyType.name as dataTranslate] : property?.propertyType.name} ${glosary.miniatureConector} ${property?.type ? glosaryAdmin.formLabelSale.toLocaleLowerCase() : glosaryAdmin.formLabelRent.toLocaleLowerCase()}`
                             }

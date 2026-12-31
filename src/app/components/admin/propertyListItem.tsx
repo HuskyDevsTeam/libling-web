@@ -8,7 +8,8 @@ import { rentPaymentPeriods } from '@/app/utils/data'
 import { dataTranslate, langType } from '@/app/interfaces'
 import { dict } from '@/app/utils'
 import { formatPrice } from '@/app/utils/price'
-import { FiEdit2, FiEye, FiTrash } from 'react-icons/fi'
+import { formatPropertyRef } from '@/app/utils/propertyRef'
+import { FiCopy, FiEdit2, FiEye, FiTrash } from 'react-icons/fi'
 import placeholder from '@/app/img/100.jpeg'
 
 import Image from 'next/image'
@@ -27,11 +28,12 @@ interface IListItem {
     isChecked?: boolean
     onSelect?: (id: number) => void
     onEdit?: (id: number) => void
+    onDuplicate?: (id: number) => void
     onPreview?: (id: number) => void
     onDelete?: (id: number, active: boolean) => void
 }
 
-const PropertyListItem: React.FC<IListItem> = ({ item, lang, canEdit = true, onSelect, onPreview, onDelete, onEdit, isChecked = false }) => {
+const PropertyListItem: React.FC<IListItem> = ({ item, lang, canEdit = true, onSelect, onPreview, onDelete, onEdit, onDuplicate, isChecked = false }) => {
     const glosaryData = dict[lang].data
     const glosaryAdmin = dict[lang].adminProperties
     const glosary = dict[lang].immo
@@ -52,6 +54,7 @@ const PropertyListItem: React.FC<IListItem> = ({ item, lang, canEdit = true, onS
                 <div className={styles.basicContainer}>
                     <Image className={styles.basicMini} src={item.thumbnailWebp || item.thumbnail || placeholder} alt={item.title} width={70} height={70} style={{ width: 70, height: 70, minWidth: 70, objectFit: 'cover' }} />
                     <div className={styles.basicTextContainer}>
+                        <span className={styles.refCode}>{formatPropertyRef(item.id)}</span>
                         <span className={styles.basicTitle}>{truncateText(item.title, TITLE_MAX_CHARS)}</span>
                         <span className={styles.basicSubtitle}>{truncateText(item.content)}</span>
                     </div>
@@ -92,11 +95,12 @@ const PropertyListItem: React.FC<IListItem> = ({ item, lang, canEdit = true, onS
             </td>
             <td>
                 <div className={styles.actionContainer}>
-                    <FiEye className={styles.action} data-testid={`preview-property-${item.id}`} aria-label={glosaryAdmin.actionPreview} onClick={!!onPreview ? () => { onPreview(item.id) } : () => { }} />
+                    <FiEye className={styles.action} data-testid={`preview-property-${item.id}`} title={glosaryAdmin.actionPreview} aria-label={glosaryAdmin.actionPreview} onClick={!!onPreview ? () => { onPreview(item.id) } : () => { }} />
                     {canEdit && (
                         <>
-                            <FiEdit2 className={styles.action} data-testid={`edit-property-${item.id}`} aria-label={glosaryAdmin.actionEdit} onClick={!!onEdit ? () => { onEdit(item.id) } : () => { }} />
-                            <FiTrash className={styles.action} aria-label="delete" onClick={!!onDelete ? () => { onDelete(item.id, item.active) } : () => { }} />
+                            <FiEdit2 className={styles.action} data-testid={`edit-property-${item.id}`} title={glosaryAdmin.actionEdit} aria-label={glosaryAdmin.actionEdit} onClick={!!onEdit ? () => { onEdit(item.id) } : () => { }} />
+                            <FiCopy className={styles.action} data-testid={`duplicate-property-${item.id}`} title={glosaryAdmin.actionDuplicate} aria-label={glosaryAdmin.actionDuplicate} onClick={!!onDuplicate ? () => { onDuplicate(item.id) } : () => { }} />
+                            <FiTrash className={styles.action} title="delete" aria-label="delete" onClick={!!onDelete ? () => { onDelete(item.id, item.active) } : () => { }} />
                         </>
                     )}
                 </div>

@@ -78,6 +78,24 @@ export const Button: React.FC<IButton> = ({ type = 'main', title, Icon, loading 
         }
     }
 
+    const isExternal = !!goTo && /^https:\/\//i.test(goTo)
+
+    if (isExternal && !loading && !disabled) {
+        return (
+            <a
+                href={goTo}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={currentStyle}
+                style={{ flexGrow: grow ? 1 : undefined }}
+            >
+                {!!Icon && <Icon className={style.icon} />}
+                {!!IconFunc && <IconFunc className={style.iconFunc} />}
+                <span style={poppinsMedium.style}>{title}</span>
+            </a>
+        )
+    }
+
     return (
         <button className={currentStyle} onClick={loading || disabled ? () => { } : !!goTo ? () => { router.push(goTo) } : onClick} onMouseDown={handleMouseDown} onMouseUp={handleMouseUp} onTouchStart={handleMouseDown} onTouchEnd={handleMouseUp} type={submit ? 'submit' : 'button'} style={{flexGrow: grow ? 1: undefined}}>
             {!!Icon && <Icon className={style.icon} />}

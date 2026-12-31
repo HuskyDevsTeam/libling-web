@@ -22,15 +22,21 @@ interface IPropertyCard {
     bedrooms?: string
     bathrooms?: string
     slug: string
+    refCode?: string
 }
 
-const PropertyCard: React.FC<IPropertyCard> = ({ thumbnail, location, currency, price, frecuency, subtitle, area, bedrooms, bathrooms, slug }) => {
+const PropertyCard: React.FC<IPropertyCard> = ({ thumbnail, location, currency, price, frecuency, subtitle, area, bedrooms, bathrooms, slug, refCode }) => {
     const router = useRouter()
     return (
         <div className={styles.propertiesCard} onClick={()=>{router.push(`/immo/${slug}`)}}>
             <Image src={thumbnail || placeholder} alt='Property photo' className={styles.propertyPhoto} width={280} height={188}/>
             <div className={styles.textContainer}>
-                <div className={styles.locationContainer}> <FiMapPin className={styles.icon} /> <span>{location}</span></div>
+                <div className={styles.locationContainer}>
+                    <span className={styles.locationLabel}>
+                        <FiMapPin className={styles.icon} /> <span>{location}</span>
+                    </span>
+                    {!!refCode && <span className={styles.refBadge}>{refCode}</span>}
+                </div>
                 <div className={styles.priceContainer}>
                     {
                         !!currency &&

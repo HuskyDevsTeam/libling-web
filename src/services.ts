@@ -96,6 +96,12 @@ export async function deleteProperty(propertyId: number) {
 	return data.deleteProperty(v.id.parse(propertyId))
 }
 
+export async function duplicateProperty(propertyId: number, copyLabel: string = "Copia") {
+	const actor = await requireRole("AGENT")
+	const cleanLabel = z.string().trim().min(1).max(30).catch("Copia").parse(copyLabel)
+	return data.duplicateProperty(v.id.parse(propertyId), actor.id, cleanLabel)
+}
+
 export async function activeMultipleProperty(propertyIds: number[]) {
 	await requireRole("AGENT")
 	return data.activeMultipleProperty(v.ids.parse(propertyIds))

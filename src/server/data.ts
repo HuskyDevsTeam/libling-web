@@ -22,6 +22,7 @@ import { PropertyCreate, PropertyUpdate } from "@/app/classes"
 import { cookies } from "next/headers"
 import countries from "@/app/utils/countries.json"
 import { slugify } from "@/app/utils/slug"
+import { parsePropertyRefId } from "@/app/utils/propertyRef"
 import { invalidate, memo } from "@/server/memo"
 import { type Role, visibleRolesFor } from "@/app/utils/roles"
 
@@ -366,12 +367,26 @@ export async function indexProperty(
 	}
 	const { search, address, ...rest } = filters
 	const term = search?.trim()
+	const refId = parsePropertyRefId(term)
+	const addrTerm = address?.trim()
+	const addrRefId = parsePropertyRefId(addrTerm)
 	const where = {
 		...rest,
 		deletedAt: null,
-		address: address
-			? { contains: address.trim(), mode: "insensitive" as const }
-			: undefined,
+		...(addrTerm
+			? addrRefId
+				? {
+						AND: [
+							{
+								OR: [
+									{ address: { contains: addrTerm, mode: "insensitive" as const } },
+									{ id: addrRefId },
+								],
+							},
+						],
+				  }
+				: { address: { contains: addrTerm, mode: "insensitive" as const } }
+			: {}),
 		OR: term
 			? [
 					{ title: { contains: term, mode: "insensitive" as const } },
@@ -382,6 +397,7 @@ export async function indexProperty(
 							name: { contains: term, mode: "insensitive" as const },
 						},
 					},
+					...(refId ? [{ id: refId }] : []),
 			  ]
 			: undefined,
 		countryId: countryFilter,
@@ -827,4 +843,224 @@ export const verifyPayStatus = async (payId: string) => {
 		return pay.id
 	}
 	return null
+}
+
+const mapCardProperty = (el: any): IPropertyData => ({
+	...el,
+	area: el.area?.toNumber(),
+	bedrooms: el.bedrooms?.toNumber(),
+	bathrooms: el.bathrooms?.toNumber(),
+	price: el.price?.toNumber(),
+})
+
+/** Propiedades activas similares para mostrar al final de cada ficha publica. */
+export async function getSimilarProperties(
+	source: { id: number; type: boolean; countryId: number; propertyTypeId: number },
+	limit: number = 4
+): Promise<IPropertyData[]> {
+	const safeLimit = Math.min(Math.max(Math.floor(limit), 1), 8)
+	return memo(
+		"properties",
+		`similar:${source.id}:${source.type}:${source.countryId}:${source.propertyTypeId}:${safeLimit}`,
+		LISTING_TTL,
+		async () => {
+			const primary = await prisma.property.findMany({
+				where: {
+					active: true,
+					deletedAt: null,
+					id: { not: source.id },
+					type: source.type,
+					countryId: source.countryId,
+					propertyTypeId: source.propertyTypeId,
+				},
+				orderBy: { id: "desc" },
+				take: safeLimit,
+				relationLoadStrategy: "join",
+				select: cardSelect,
+			})
+			if (primary.length >= safeLimit) return primary.map(mapCardProperty)
+
+			const seenIds = [source.id, ...primary.map((p) => p.id)]
+			const fallback = await prisma.property.findMany({
+				where: {
+					active: true,
+					deletedAt: null,
+					id: { notIn: seenIds },
+					type: source.type,
+					countryId: source.countryId,
+				},
+				orderBy: { id: "desc" },
+				take: safeLimit - primary.length,
+				relationLoadStrategy: "join",
+				select: cardSelect,
+			})
+			return [...primary, ...fallback].map(mapCardProperty)
+		}
+	)
+}
+
+/** Clona un inmueble existente en estado borrador (con sus relaciones y fotos visibles, sin colision de slug). */
+export async function duplicateProperty(id: number, publishedById: number, copyLabel: string = "Copia") {
+	const source = await prisma.property.findFirst({
+		where: { id, deletedAt: null },
+		include: {
+			Surface: true,
+			Benefits: true,
+			NearPlace: true,
+			LegalNotice: true,
+			PropertyImage: { where: { deletedAt: null } },
+		},
+	})
+	if (!source) throw new Error("Property not found")
+
+	const suffix = ` (${copyLabel})`
+	const maxBase = Math.max(1, 200 - suffix.length)
+	const clonedTitle = `${source.title.slice(0, maxBase)}${suffix}`
+
+	for (let attempt = 0; ; attempt++) {
+		const slug = await uniqueSlug(clonedTitle)
+		try {
+			const created = await prisma.$transaction(async (tx) => {
+				const copy = await tx.property.create({
+					data: {
+						title: clonedTitle,
+						slug,
+						content: source.content,
+						address: source.address,
+						thumbnail: source.thumbnail,
+						thumbnailWebp: source.thumbnailWebp,
+						longitude: source.longitude,
+						latitude: source.latitude,
+						area: source.area,
+						bedrooms: source.bedrooms,
+						bathrooms: source.bathrooms,
+						price: source.price,
+						heatingType: source.heatingType,
+						heatingMedium: source.heatingMedium,
+						heatingEnergy: source.heatingEnergy,
+						view: source.view,
+						furnished: source.furnished,
+						parking: source.parking,
+						elevator: source.elevator,
+						active: false,
+						type: source.type,
+						frecuency: source.frecuency,
+						publishedById,
+						countryId: source.countryId,
+						currencyId: source.currencyId,
+						propertyTypeId: source.propertyTypeId,
+					},
+				})
+				if (source.Surface.length > 0) {
+					await tx.surface.createMany({
+						data: source.Surface.map((s) => ({
+							name: s.name,
+							description: s.description,
+							quantity: s.quantity,
+							areaId: s.areaId,
+							propertyId: copy.id,
+						})),
+					})
+				}
+				if (source.Benefits.length > 0) {
+					await tx.benefits.createMany({
+						data: source.Benefits.map((b) => ({ name: b.name, propertyId: copy.id })),
+					})
+				}
+				if (source.NearPlace.length > 0) {
+					await tx.nearPlace.createMany({
+						data: source.NearPlace.map((n) => ({
+							name: n.name,
+							description: n.description,
+							propertyId: copy.id,
+						})),
+					})
+				}
+				if (source.LegalNotice.length > 0) {
+					await tx.legalNotice.createMany({
+						data: source.LegalNotice.map((l) => ({ name: l.name, propertyId: copy.id })),
+					})
+				}
+				if (source.PropertyImage.length > 0) {
+					await tx.propertyImage.createMany({
+						data: source.PropertyImage.map((img) => ({
+							name: img.name,
+							description: img.description,
+							path: img.path,
+							thumbPath: img.thumbPath,
+							// originalKey queda null en copias para no duplicar propiedad del archivo original privado
+							originalKey: null,
+							propertyId: copy.id,
+						})),
+					})
+				}
+				return copy
+			})
+			invalidate("properties")
+			return { id: created.id, title: created.title, slug: created.slug }
+		} catch (e) {
+			if ((e as { code?: string }).code === "P2002" && attempt < 3) continue
+			throw e
+		}
+	}
+}
+
+export async function exportPropertiesData(limit: number = 5000) {
+	const rows = await prisma.property.findMany({
+		where: { deletedAt: null },
+		orderBy: { id: "desc" },
+		take: limit,
+		select: {
+			id: true,
+			title: true,
+			slug: true,
+			type: true,
+			active: true,
+			price: true,
+			area: true,
+			bedrooms: true,
+			bathrooms: true,
+			parking: true,
+			elevator: true,
+			furnished: true,
+			address: true,
+			createdAt: true,
+			country: { select: { name: true } },
+			currency: { select: { code: true } },
+			propertyType: { select: { name: true } },
+			publishedBy: { select: { name: true, email: true } },
+		},
+	})
+	return rows.map((p) => ({
+		...p,
+		price: p.price?.toNumber(),
+		area: p.area?.toNumber(),
+		bedrooms: p.bedrooms?.toNumber(),
+		bathrooms: p.bathrooms?.toNumber(),
+	}))
+}
+
+export async function exportAffiliatesData(limit: number = 5000) {
+	const rows = await prisma.affiliate.findMany({
+		orderBy: { id: "desc" },
+		take: limit,
+		select: {
+			id: true,
+			name: true,
+			email: true,
+			phone: true,
+			plan: true,
+			status: true,
+			plan_date: true,
+			country: { select: { name: true } },
+			Pay: { select: { status: true, quantity: true } },
+		},
+	})
+	return rows.map((a) => ({
+		...a,
+		Pay: a.Pay.map((pay) => ({
+			status: pay.status,
+			quantity: pay.quantity?.toNumber(),
+		})),
+	}))
 }

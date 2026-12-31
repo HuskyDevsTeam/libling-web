@@ -1,26 +1,32 @@
 .card {
     padding: 24px;
     max-width: 1160px;
-    margin: auto;
+    margin: 24px auto 56px;
     background-color: #fff;
     border-radius: 10px;
     box-shadow: 0px 2px 4px #0000001A;
-    margin-top: 24px;
-    margin-bottom: 80px;
     color: #000000DE;
+    width: calc(100% - 32px);
+}
+
+.printHeader {
+    display: none;
 }
 
 .head {
     display: flex;
     flex-direction: row;
-    gap: 24px;
+    gap: 28px;
     padding-bottom: 32px;
+    align-items: flex-start;
 }
 
 .summaryContainer {
     display: flex;
     flex-direction: column;
-    gap: 32px;
+    gap: 24px;
+    flex: 1 1 320px;
+    min-width: 0;
 }
 
 .textContainer {
@@ -29,35 +35,58 @@
     gap: 8px;
 }
 
+.metaRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+}
+
 .type {
     font-size: 14px;
     color: #00000099;
 }
 
+.refPill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background-color: #FFF4E5;
+    color: #C25E00;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
 .title {
-    font-size: 21px;
+    font-size: 22px;
+    line-height: 1.3;
     color: #000000DE;
+    overflow-wrap: anywhere;
 }
 
 .price {
-    padding-top: 16px;
-    font-size: 36px;
+    padding-top: 10px;
+    font-size: clamp(26px, 4vw, 36px);
+    line-height: 1.2;
 }
 
 .frecuency {
     color: #00000060;
+    font-size: 0.65em;
 }
 
 .featureList {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 14px;
 }
 
 .feature {
     display: flex;
     flex-direction: row;
-    gap: 16px;
+    gap: 14px;
     align-items: center;
     font-size: 14px;
     color: #00000099;
@@ -66,17 +95,18 @@
 .buttonContainer {
     display: flex;
     flex-direction: row;
-    gap: 16px;
+    flex-wrap: wrap;
+    gap: 12px;
     align-items: center;
 }
 
 .section {
-    padding: 32px 0px;
-    margin: 0 24px;
+    padding: 28px 0px;
+    margin: 0 16px;
     border-top: 1px solid #0000001F;
     display: flex;
     flex-direction: column;
-    gap: 24px;
+    gap: 20px;
 }
 
 .sectionTitle {
@@ -87,7 +117,8 @@
 .sectionContent {
     display: flex;
     flex-direction: row;
-    gap: 20px;
+    flex-wrap: wrap;
+    gap: 20px 28px;
     padding-top: 8px;
 }
 
@@ -98,6 +129,7 @@
 .address{
     font-size: 16px;
     color: #00000099;
+    overflow-wrap: anywhere;
 }
 .sectionMap{
     max-width: 1064px;
@@ -105,14 +137,17 @@
 }
 
 .sectionContentColumn {
-    width: 340px;
+    flex: 1 1 260px;
+    min-width: 0;
+    max-width: 100%;
     display: flex;
     flex-direction: column;
-    gap: 24px;
+    gap: 20px;
 }
 
 .sectionContentRow {
-    width: 340px;
+    width: 100%;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 4px;
@@ -124,22 +159,140 @@
 }
 
 .sectionContentRowDescription {
-    font-size: 18px;
+    font-size: 17px;
     color: #000000DE;
+    overflow-wrap: anywhere;
 }
 
 .sectionDescription {
     font-size: 16px;
+    line-height: 1.6;
+    color: #000000DE;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.similarSection {
+    max-width: 1160px;
+    width: calc(100% - 32px);
+    margin: 0 auto 64px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.similarTitle {
+    font-size: 22px;
     color: #000000DE;
 }
-@media (width <= 700px){
+
+.similarGrid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    justify-content: flex-start;
+}
+
+@media (max-width: 1024px) {
     .head {
-        display: flex;
         flex-direction: column;
         gap: 24px;
-        padding-bottom: 32px;
     }
-    .sectionContent{
+
+    .summaryContainer {
+        width: 100%;
+    }
+}
+
+@media (max-width: 768px) {
+    .card {
+        padding: 16px;
+        margin-top: 16px;
+        margin-bottom: 40px;
+        width: calc(100% - 24px);
+    }
+
+    .section {
+        margin: 0;
+        padding: 20px 0;
+    }
+
+    .sectionContent {
         flex-direction: column;
+    }
+
+    .similarSection {
+        width: calc(100% - 24px);
+        margin-bottom: 40px;
+    }
+
+    .similarGrid {
+        justify-content: center;
+    }
+}
+
+@media print {
+    .card {
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+    }
+
+    .printHeader {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+        padding-bottom: 14px;
+        margin-bottom: 18px;
+        border-bottom: 2px solid #FB8601;
+    }
+
+    .printBrand {
+        display: block;
+        font-size: 18px;
+        letter-spacing: 0.06em;
+        color: #FB8601;
+    }
+
+    .printSubtitle {
+        display: block;
+        font-size: 12px;
+        color: #555;
+    }
+
+    .printMeta {
+        text-align: right;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .printRef {
+        font-size: 13px;
+        font-weight: 600;
+        color: #111;
+    }
+
+    .printUrl {
+        font-size: 10px;
+        color: #555;
+        word-break: break-all;
+    }
+
+    .head {
+        flex-direction: row !important;
+        gap: 20px;
+        padding-bottom: 18px;
+        break-inside: avoid;
+    }
+
+    .section {
+        margin: 0 !important;
+        padding: 14px 0 !important;
+        break-inside: avoid;
     }
 }
