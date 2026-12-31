@@ -1,16 +1,9 @@
-import useSyncedState from '@/app/hooks/useSyncedState'
-import React, { useEffect, useState } from 'react'
+import React from 'react'
 import styles from './affiliateList.module.css'
-import globalStyles from '@/app/globals.module.css'
-import { IAffiliateData, IPropertyData } from '@/app/interfaces/models'
-import { poppinsMedium } from '@/app/fonts'
-import { rentPaymentPeriods } from '@/app/utils/data'
-import { dataTranslate, langType } from '@/app/interfaces'
+import { IAffiliateData } from '@/app/interfaces/models'
+import { langType } from '@/app/interfaces'
 import { dict } from '@/app/utils'
-import { FiEdit2, FiEye, FiTrash } from 'react-icons/fi'
-import placeholder from '@/app/img/100.jpeg'
-
-import Image from 'next/image'
+import { FiEye } from 'react-icons/fi'
 
 interface IListItem {
     item: IAffiliateData
@@ -21,37 +14,24 @@ interface IListItem {
     onDelete?: (id: number, active: boolean) => void
 }
 
-const AffiliateListItem: React.FC<IListItem> = ({ item, lang, onSelect, onPreview, onDelete, isChecked = false }) => {
-    const glosaryData = dict[lang].data
+const AffiliateListItem: React.FC<IListItem> = ({ item, lang, onPreview }) => {
     const glosaryAdmin = dict[lang].adminAffiliate
-    const glosary = dict[lang].immo
-    const [checked, setChecked] = useSyncedState(isChecked)
-    const handleSelect = (event: React.FormEvent<HTMLInputElement>) => {
-        if (onSelect) onSelect(item.id)
-    }
+    const glosaryProps = dict[lang].adminProperties
     return (
         <tr>
-            <td>
-                {
-                    item.name
-                }
+            <td className={styles.cellName}>
+                {item.name}
             </td>
-            <td>
-                {
-                    item.phone
-                }
+            <td className={styles.cellPhone}>
+                {item.phone}
             </td>
-            <td>
-                {
-                    item.email.toLowerCase()
-                }
+            <td className={styles.cellEmail}>
+                {item.email.toLowerCase()}
             </td>
-            <td>
-                {
-                    item.Pay.at(-1)?.date?.toLocaleString(lang, {dateStyle:'full'})
-                }
+            <td className={styles.cellLastPay}>
+                {item.Pay.at(-1)?.date?.toLocaleString(lang, { dateStyle: 'medium' }) ?? '—'}
             </td>
-            <td>
+            <td className={styles.cellStatus}>
                 {
                     (!!item?.plan_date && item?.plan_date > new Date())
                         ?
@@ -60,16 +40,22 @@ const AffiliateListItem: React.FC<IListItem> = ({ item, lang, onSelect, onPrevie
                         </span>
                         :
                         <span className={styles.badge}>
-
                             {glosaryAdmin.listInactive}
                         </span>
                 }
             </td>
-            <td>
+            <td className={styles.cellActions}>
                 <div className={styles.actionContainer}>
-                    <FiEye className={styles.action} onClick={!!onPreview ? ()=>{onPreview(item.id)} : () => { }} />
-                    {/* <FiEdit2 className={styles.action} onClick={!!onEdit ? onEdit : () => { }} /> */}
-                    {/* <FiTrash className={styles.action} onClick={!!onDelete ? () => { onDelete(item.id, item.active) } : () => { }} /> */}
+                    <button
+                        type="button"
+                        className={styles.actionBtn}
+                        data-testid={`preview-affiliate-${item.id}`}
+                        title={glosaryProps.actionDetail}
+                        aria-label={glosaryProps.actionDetail}
+                        onClick={() => onPreview?.(item.id)}
+                    >
+                        <FiEye aria-hidden="true" />
+                    </button>
                 </div>
             </td>
         </tr>

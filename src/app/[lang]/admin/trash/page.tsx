@@ -9,6 +9,8 @@ import { requirePanelPage } from '@/server/guard'
 import { RETENTION_DAYS } from '@/server/maintenance'
 import TrashList from '@/app/components/admin/trashList'
 
+export const dynamic = 'force-dynamic'
+
 const DAY = 24 * 60 * 60 * 1000
 const daysLeft = (deletedAt: Date | null) => Math.max(0, Math.ceil(RETENTION_DAYS - (Date.now() - (deletedAt?.getTime() ?? Date.now())) / DAY))
 
@@ -30,15 +32,23 @@ const Trash: React.FC<IPage> = async props => {
       </div>
     </div>
     <section className={styles.section}>
-      <div className={styles.card}>
-        <article className={styles.cardContent}>
-          <TrashList
-            lang={lang}
-            properties={trash.properties.map(p => ({ id: p.id, title: p.title, address: p.address, days: daysLeft(p.deletedAt) }))}
-            images={trash.images.map(i => ({ id: i.id, src: i.thumbPath || i.path, propertyTitle: i.property.title, days: daysLeft(i.deletedAt) }))}
-          />
-        </article>
-      </div>
+      <TrashList
+        lang={lang}
+        properties={trash.properties.map(p => ({
+          id: p.id,
+          title: p.title,
+          address: p.address,
+          thumbnail: p.thumbnailWebp || p.thumbnail || null,
+          days: daysLeft(p.deletedAt),
+        }))}
+        images={trash.images.map(i => ({
+          id: i.id,
+          src: i.thumbPath || i.path,
+          propertyId: i.property.id,
+          propertyTitle: i.property.title,
+          days: daysLeft(i.deletedAt),
+        }))}
+      />
     </section>
   </>)
 }

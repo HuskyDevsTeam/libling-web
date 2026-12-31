@@ -4,24 +4,40 @@ import styles from './navbar.module.css'
 import { logOut } from '@/app/actions';
 import { dict } from '@/app/utils';
 import { usePathname } from 'next/navigation';
-import LogoSVG from '../../img/Recurso 1 1.svg'
-import Image from 'next/image';
 import Link from 'next/link';
-import { poppinsBold, poppinsMedium } from '@/app/fonts';
 import { LanguageSelector } from '../languageSelector';
 import LogoNavSVG from '../icons/logoNavSVG';
-import { FiLogOut, FiMenu, FiUser } from 'react-icons/fi'
+import { FiLogOut, FiMenu, FiSearch, FiUser, FiX } from 'react-icons/fi'
 import { userInitial } from '@/app/utils/profile'
-import { useSession } from "next-auth/react"
-import { UserDTO } from '@/dto';
 import type { IUserSession } from '@/server/data'
-import { Button } from './button';
+import { useAdminSearchStore } from '@/app/hooks/useAdminSearchStore';
 
+type SearchScope = 'properties' | 'affiliates' | 'users' | 'trash' | null
+
+function resolveSearchScope(pathname: string | null): SearchScope {
+    if (!pathname) return null
+    const clean = pathname.replace(/^\/(es|en|fr)(?=\/|$)/, '').replace(/\/+$/, '')
+    if (clean === '/admin/properties') return 'properties'
+    if (clean === '/admin/affiliates') return 'affiliates'
+    if (clean === '/admin/users') return 'users'
+    if (clean === '/admin/trash') return 'trash'
+    return null
+}
 
 export default function Navbar({ lang, handleAside, user }: { lang: "es" | "en" | "fr", handleAside: VoidFunction, user?: IUserSession }) {
     const glosary = dict[lang]?.adminNav
+    const pathname = usePathname()
+    const searchScope = resolveSearchScope(pathname)
+    const query = useAdminSearchStore((s) => s.query)
+    const setQuery = useAdminSearchStore((s) => s.setQuery)
+    const clearQuery = useAdminSearchStore((s) => s.clearQuery)
     const [showMenu, setShowMenu] = useState<boolean>(false)
     const menuRef = useRef<HTMLDivElement>(null)
+
+    useEffect(() => {
+        clearQuery()
+    }, [pathname, clearQuery])
+
     useEffect(() => {
         if (!showMenu) return
         const onDown = (e: MouseEvent) => {
@@ -35,16 +51,55 @@ export default function Navbar({ lang, handleAside, user }: { lang: "es" | "en" 
             document.removeEventListener('keydown', onKey)
         }
     }, [showMenu])
+
+    const searchPlaceholder =
+        searchScope === 'properties'
+            ? glosary.searchPropertiesPlaceholder
+            : searchScope === 'affiliates'
+            ? glosary.searchAffiliatesPlaceholder
+            : searchScope === 'users'
+            ? glosary.searchUsersPlaceholder
+            : searchScope === 'trash'
+            ? glosary.searchTrashPlaceholder
+            : ''
+
     return (<>
         <nav className={styles.navbar}>
             <div className={styles.logoContainer}>
-                <div onClick={handleAside}>
-                    <FiMenu className={styles.menuIcon} />
-                </div>
+                <button type="button" className={styles.menuBtn} aria-label="Menu" onClick={handleAside}>
+                    <FiMenu className={styles.menuIcon} aria-hidden="true" />
+                </button>
                 <Link href="/admin/dashboard" aria-label={glosary.dashboardTitle} className={styles.logoLink}>
                     <LogoNavSVG />
                 </Link>
             </div>
+            {searchScope && (
+                <search className={styles.searchRegion}>
+                    <div className={styles.searchBox}>
+                        <FiSearch className={styles.searchIcon} aria-hidden="true" />
+                        <input
+                            type="search"
+                            className={styles.searchInput}
+                            data-testid="admin-navbar-search"
+                            data-search-scope={searchScope}
+                            value={query}
+                            placeholder={searchPlaceholder}
+                            aria-label={searchPlaceholder}
+                            onChange={(e) => setQuery(e.target.value)}
+                        />
+                        {query && (
+                            <button
+                                type="button"
+                                className={styles.searchClear}
+                                aria-label={glosary.clearSearch}
+                                onClick={clearQuery}
+                            >
+                                <FiX aria-hidden="true" />
+                            </button>
+                        )}
+                    </div>
+                </search>
+            )}
             <div className={styles.userContainer}>
                 <div className={styles.formSelector}>
                     <LanguageSelector lang={lang} />

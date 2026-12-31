@@ -29,6 +29,8 @@ const adminActions: Array<[string, () => Promise<unknown>]> = [
 	['getTrash', () => actions.getTrash()],
 	['restoreProperty', () => actions.restoreProperty(1)],
 	['restorePropertyImage', () => actions.restorePropertyImage(1)],
+	['permanentlyDeleteProperty', () => actions.permanentlyDeleteProperty(1)],
+	['permanentlyDeletePropertyImage', () => actions.permanentlyDeletePropertyImage(1)],
 	['getAffiliates', () => actions.getAffiliates()],
 	['showAffiliate', () => actions.showAffiliate({ id: 1 })],
 	['getUsers', () => actions.getUsers()],

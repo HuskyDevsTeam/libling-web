@@ -48,8 +48,10 @@ test('ADMIN gestiona usuarios (crear con rol, editar, desactivar y eliminar) y v
 	await loginAs(page, adminEmail)
 	await page.goto('/es/admin/users')
 
-	// Filtrar por el prefijo del test para aislar el listado
+	// Sin titulo repetido dentro de la tarjeta y buscador en barra superior
+	await expect(page.locator('main h2')).toHaveCount(0)
 	const searchInput = page.locator('input[type="search"]')
+	await expect(searchInput).toHaveAttribute('data-search-scope', 'users')
 	await searchInput.fill(tag)
 	await expect(page.getByText(adminEmail)).toBeVisible()
 	await expect(page.getByText(agentEmail)).toBeVisible()

@@ -6,12 +6,14 @@ import { toast } from 'react-toastify'
 import {
 	FiChevronLeft,
 	FiChevronRight,
+	FiChevronsLeft,
+	FiChevronsRight,
 	FiEdit2,
 	FiEye,
 	FiEyeOff,
 	FiInfo,
 	FiKey,
-	FiSearch,
+	FiPlus,
 	FiTrash2,
 	FiUserCheck,
 	FiUserPlus,
@@ -23,6 +25,11 @@ import styles from './userList.module.css'
 import { dict } from '@/app/utils'
 import { poppinsMedium } from '@/app/fonts'
 import { useDebounce } from '@/app/hooks/useDebounce'
+import { useAdminSearchStore } from '@/app/hooks/useAdminSearchStore'
+import useStore from '@/app/hooks/useStore'
+import { useInterfaceStore } from '@/app/hooks/useInterfaceStore'
+import InputSelectMini from './inputSelecMini'
+import { Button } from './button'
 import { userInitial, validatePasswordChange } from '@/app/utils/profile'
 import { canManageUsers, ROLE_ORDER, type Role, visibleRolesFor } from '@/app/utils/roles'
 import type { IMetaPaginate } from '@/app/interfaces/models'
@@ -66,6 +73,15 @@ const TOAST_ERROR_OPTS = {
 	icon: false as const,
 	style: { backgroundColor: '#D92D20', maxWidth: 450, padding: 24, borderRadius: 10 },
 }
+
+const PAGINATION_LIST = [
+	{ key: 15, value: 15 },
+	{ key: 20, value: 20 },
+	{ key: 25, value: 25 },
+	{ key: 30, value: 30 },
+	{ key: 40, value: 40 },
+	{ key: 50, value: 50 },
+]
 
 function formatDate(iso: string, lang: 'es' | 'en' | 'fr') {
 	return new Intl.DateTimeFormat(lang, {
@@ -158,13 +174,13 @@ export default function UserList({ lang, initialData, metaData, currentUser }: U
 	const glosary = dict[lang].adminUsers
 	const glosaryImmo = dict[lang].immo
 	const glosaryProps = dict[lang].adminProperties
+	const store = useStore(useInterfaceStore, (state) => state)
+	const search = useAdminSearchStore((s) => s.query)
 	const isAdmin = canManageUsers(currentUser.role)
 	const visibleRoles = visibleRolesFor(currentUser.role)
 
 	const [users, setUsers] = useState<IUserListItem[]>(initialData)
 	const [meta, setMeta] = useState<IMetaPaginate>(metaData)
-	const [page, setPage] = useState<number>(1)
-	const [search, setSearch] = useState<string>('')
 	const [roleFilter, setRoleFilter] = useState<Role | 'ALL'>('ALL')
 	const [loading, setLoading] = useState<boolean>(false)
 	const [modal, setModal] = useState<ActiveModal>(null)
@@ -179,15 +195,26 @@ export default function UserList({ lang, initialData, metaData, currentUser }: U
 	const [confirm, setConfirm] = useState<string>('')
 	const [showPassword, setShowPassword] = useState<boolean>(false)
 
+	const limit = store?.limit ?? 15
 	const debouncedSearch = useDebounce(search.trim(), 350)
+	const filterKey = `${roleFilter}|${debouncedSearch}|${limit}`
+	const [pageState, setPageState] = useState<{ page: number; key: string }>({ page: 1, key: filterKey })
+	const page = pageState.key === filterKey ? pageState.page : 1
+	const setPage = (next: number | ((prev: number) => number)) => {
+		setPageState((prev) => {
+			const base = prev.key === filterKey ? prev.page : 1
+			const resolved = typeof next === 'function' ? next(base) : next
+			return { page: resolved, key: filterKey }
+		})
+	}
+
 	const skipFirstLoad = useRef(true)
 	const cancelDeleteRef = useRef<HTMLButtonElement>(null)
 
 	const errorMessage = (code: UserActionError) => glosary.errors[code] ?? glosary.errors.genericError
-
 	const errorTitle = lang === 'fr' ? 'Erreur' : 'Error'
 
-	const reloadUsers = async (targetPage: number, targetSearch: string, targetRole: Role | 'ALL') => {
+	const reloadUsers = async (targetPage: number, targetSearch: string, targetRole: Role | 'ALL', targetLimit = limit) => {
 		setLoading(true)
 		try {
 			const res = await getUsers(
@@ -196,7 +223,7 @@ export default function UserList({ lang, initialData, metaData, currentUser }: U
 					role: targetRole === 'ALL' ? undefined : targetRole,
 				},
 				targetPage,
-				15
+				targetLimit
 			)
 			setUsers(res.data)
 			setMeta(res.meta)
@@ -214,7 +241,7 @@ export default function UserList({ lang, initialData, metaData, currentUser }: U
 	useEffect(() => {
 		if (skipFirstLoad.current) {
 			skipFirstLoad.current = false
-			return
+			if (limit === 15 && page === 1 && roleFilter === 'ALL' && !debouncedSearch) return
 		}
 		let cancelled = false
 		setLoading(true)
@@ -224,7 +251,7 @@ export default function UserList({ lang, initialData, metaData, currentUser }: U
 				role: roleFilter === 'ALL' ? undefined : roleFilter,
 			},
 			page,
-			15
+			limit
 		)
 			.then((res) => {
 				if (cancelled) return
@@ -249,7 +276,8 @@ export default function UserList({ lang, initialData, metaData, currentUser }: U
 		return () => {
 			cancelled = true
 		}
-	}, [page, debouncedSearch, roleFilter, lang])
+	// eslint-disable-next-line react-hooks/exhaustive-deps -- el efecto reacciona solo a filtros y paginacion
+	}, [page, debouncedSearch, roleFilter, limit, lang])
 
 	useEffect(() => {
 		if (modal?.type === 'delete') {
@@ -295,6 +323,18 @@ export default function UserList({ lang, initialData, metaData, currentUser }: U
 	const openDelete = (u: IUserListItem) => {
 		setFormError('')
 		setModal({ type: 'delete', user: u })
+	}
+
+	const handlePrevPage = (jump: number) => {
+		if (page - jump > 0) setPage((p) => p - jump)
+	}
+
+	const handleNextPage = (jump: number) => {
+		if (page + jump <= (meta.totalPages || 1)) setPage((p) => p + jump)
+	}
+
+	const handleLimit = (key: string) => {
+		store?.setLimit(parseInt(key, 10))
 	}
 
 	const handleCreateSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -453,32 +493,90 @@ export default function UserList({ lang, initialData, metaData, currentUser }: U
 		return `${styles.roleBadge} ${styles.roleVIEWER}`
 	}
 
-	const startIndex = users.length === 0 ? 0 : (meta.page - 1) * 15 + 1
-	const endIndex = (meta.page - 1) * 15 + users.length
+	const perPage = meta.dataPerPage || limit
+	const startIndex = users.length === 0 ? 0 : (page - 1) * perPage + 1
+	const endIndex = (page - 1) * perPage + users.length
 
 	return (
 		<div className={styles.card}>
 			<div className={styles.cardTop}>
-				<div className={styles.cardHeader}>
-					<div className={styles.headerText}>
-						<h2 className={styles.cardTitle} style={poppinsMedium.style}>
-							{glosary.title}
-						</h2>
-						<p className={styles.cardSubtitle}>{glosary.subtitle}</p>
-					</div>
-					{isAdmin && (
+				<div className={styles.tabContainer} role="tablist" aria-label={glosary.colRole}>
+					{visibleRoles.length > 1 ? (
+						<>
+							<button
+								type="button"
+								role="tab"
+								data-testid="role-filter-ALL"
+								aria-selected={roleFilter === 'ALL'}
+								className={roleFilter === 'ALL' ? styles.selectedTab : styles.tab}
+								style={poppinsMedium.style}
+								onClick={() => {
+									setPage(1)
+									setRoleFilter('ALL')
+								}}
+							>
+								{glosaryProps.tabAll}
+							</button>
+							{visibleRoles.map((r) => (
+								<button
+									key={r}
+									type="button"
+									role="tab"
+									data-testid={`role-filter-${r}`}
+									aria-selected={roleFilter === r}
+									className={roleFilter === r ? styles.selectedTab : styles.tab}
+									style={poppinsMedium.style}
+									onClick={() => {
+										setPage(1)
+										setRoleFilter(r)
+									}}
+								>
+									{glosary.roles[r]}
+								</button>
+							))}
+						</>
+					) : (
 						<button
 							type="button"
-							className={styles.primaryBtn}
-							data-testid="new-user-btn"
-							onClick={openCreate}
+							role="tab"
+							data-testid={`role-filter-${visibleRoles[0]}`}
+							aria-selected={true}
+							className={styles.selectedTab}
+							style={poppinsMedium.style}
 						>
-							<FiUserPlus aria-hidden="true" />
-							<span>{glosary.newUserButton}</span>
+							{glosary.roles[visibleRoles[0]]}
 						</button>
 					)}
 				</div>
 
+				{isAdmin && (
+					<div className={styles.listTools}>
+						<div className={styles.registerDesktop}>
+							<Button
+								title={glosary.newUserButton}
+								Icon={FiUserPlus}
+								type="main"
+								testId="new-user-btn"
+								onClick={openCreate}
+							/>
+						</div>
+					</div>
+				)}
+
+				{isAdmin && (
+					<button
+						type="button"
+						className={styles.fab}
+						aria-label={glosary.newUserButton}
+						title={glosary.newUserButton}
+						onClick={openCreate}
+					>
+						<FiPlus />
+					</button>
+				)}
+			</div>
+
+			<article className={styles.cardContent} aria-busy={loading}>
 				{!isAdmin && (
 					<div className={styles.noticeBanner} role="status">
 						<FiInfo aria-hidden="true" />
@@ -486,59 +584,6 @@ export default function UserList({ lang, initialData, metaData, currentUser }: U
 					</div>
 				)}
 
-				<div className={styles.toolbar}>
-					<search className={styles.searchForm}>
-						<div className={styles.searchInputWrap}>
-							<FiSearch className={styles.searchIcon} aria-hidden="true" />
-							<input
-								type="search"
-								className={styles.searchInput}
-								placeholder={glosary.searchPlaceholder}
-								aria-label={glosary.searchPlaceholder}
-								value={search}
-								onChange={(e) => {
-									setPage(1)
-									setSearch(e.target.value)
-								}}
-							/>
-						</div>
-
-						{visibleRoles.length > 1 && (
-							<div className={styles.roleTabs} role="group" aria-label={glosary.colRole}>
-								<button
-									type="button"
-									data-testid="role-filter-ALL"
-									aria-pressed={roleFilter === 'ALL'}
-									className={`${styles.roleTab} ${roleFilter === 'ALL' ? styles.roleTabActive : ''}`}
-									onClick={() => {
-										setPage(1)
-										setRoleFilter('ALL')
-									}}
-								>
-									{glosary.filterAllRoles}
-								</button>
-								{visibleRoles.map((r) => (
-									<button
-										key={r}
-										type="button"
-										data-testid={`role-filter-${r}`}
-										aria-pressed={roleFilter === r}
-										className={`${styles.roleTab} ${roleFilter === r ? styles.roleTabActive : ''}`}
-										onClick={() => {
-											setPage(1)
-											setRoleFilter(r)
-										}}
-									>
-										{glosary.roles[r]}
-									</button>
-								))}
-							</div>
-						)}
-					</search>
-				</div>
-			</div>
-
-			<div className={styles.cardContent} aria-busy={loading}>
 				{users.length === 0 ? (
 					<div className={styles.emptyState}>
 						<FiUsers className={styles.emptyIcon} aria-hidden="true" />
@@ -548,154 +593,138 @@ export default function UserList({ lang, initialData, metaData, currentUser }: U
 						<p className={styles.emptyDesc}>{glosary.emptyDescription}</p>
 					</div>
 				) : (
-					<div
-						className={styles.tableWrapper}
-						tabIndex={0}
-						role="region"
-						aria-label={glosary.tableRegionLabel}
-					>
-						<table className={styles.table}>
-							<thead>
-								<tr>
-									<th scope="col">{glosary.colUser}</th>
-									<th scope="col">{glosary.colRole}</th>
-									<th scope="col">{glosary.colStatus}</th>
-									<th scope="col">{glosary.colProperties}</th>
-									<th scope="col">{glosary.colCreated}</th>
-									{isAdmin && <th scope="col">{glosary.colActions}</th>}
-								</tr>
-							</thead>
-							<tbody>
-								{users.map((u) => {
-									const isSelf = u.id === currentUser.id
-									const deleteDisabled = isSelf || u.propertyCount > 0
-									return (
-										<tr
-											key={u.id}
-											data-testid={`user-row-${u.id}`}
-											className={u.active ? undefined : styles.rowInactive}
-										>
-											<td data-label={glosary.colUser}>
-												<div className={styles.userCell}>
-													<div className={styles.avatar} aria-hidden="true">
-														{userInitial(u.name, u.email)}
+					<table className={styles.tableContainer}>
+						<thead>
+							<tr>
+								<th scope="col" style={poppinsMedium.style}>{glosary.colUser}</th>
+								<th scope="col" style={poppinsMedium.style}>{glosary.colRole}</th>
+								<th scope="col" style={poppinsMedium.style}>{glosary.colStatus}</th>
+								<th scope="col" style={poppinsMedium.style}>{glosary.colProperties}</th>
+								<th scope="col" style={poppinsMedium.style}>{glosary.colCreated}</th>
+								{isAdmin && <th scope="col" style={poppinsMedium.style}>{glosary.colActions}</th>}
+							</tr>
+						</thead>
+						<tbody>
+							{users.map((u) => {
+								const isSelf = u.id === currentUser.id
+								const deleteDisabled = isSelf || u.propertyCount > 0
+								return (
+									<tr
+										key={u.id}
+										data-testid={`user-row-${u.id}`}
+										className={u.active ? undefined : styles.rowInactive}
+									>
+										<td className={styles.cellUser}>
+											<div className={styles.userCell}>
+												<div className={styles.avatar} aria-hidden="true">
+													{userInitial(u.name, u.email)}
+												</div>
+												<div className={styles.userInfo}>
+													<div className={styles.userNameRow}>
+														<span className={styles.userName}>{u.name || u.email}</span>
+														{isSelf && <span className={styles.youBadge}>{glosary.youBadge}</span>}
 													</div>
-													<div className={styles.userInfo}>
-														<div className={styles.userNameRow}>
-															<span className={styles.userName}>{u.name || u.email}</span>
-															{isSelf && <span className={styles.youBadge}>{glosary.youBadge}</span>}
-														</div>
-														<span className={styles.userEmail}>{u.email}</span>
-													</div>
+													<span className={styles.userEmail}>{u.email}</span>
+												</div>
+											</div>
+										</td>
+										<td className={styles.cellRole}>
+											<span className={roleBadgeClass(u.role)}>{glosary.roles[u.role]}</span>
+										</td>
+										<td className={styles.cellStatus}>
+											<span
+												className={`${styles.statusBadge} ${u.active ? styles.statusActive : styles.statusInactive}`}
+											>
+												<span className={styles.statusDot} aria-hidden="true" />
+												{u.active ? glosary.statusActive : glosary.statusInactive}
+											</span>
+										</td>
+										<td className={styles.cellProperties}>
+											<span className={styles.mobileMetaLabel}>{glosary.colProperties}: </span>
+											{u.propertyCount}
+										</td>
+										<td className={styles.cellCreated}>{formatDate(u.createdAt, lang)}</td>
+										{isAdmin && (
+											<td className={styles.cellActions}>
+												<div className={styles.actionContainer}>
+													<button
+														type="button"
+														className={styles.actionBtn}
+														data-testid={`edit-user-${u.id}`}
+														title={glosary.actionEdit}
+														aria-label={`${glosary.actionEdit} ${u.name || u.email}`}
+														onClick={() => openEdit(u)}
+													>
+														<FiEdit2 aria-hidden="true" />
+													</button>
+													<button
+														type="button"
+														className={styles.actionBtn}
+														data-testid={`reset-pwd-${u.id}`}
+														title={glosary.actionPassword}
+														aria-label={`${glosary.actionPassword} ${u.name || u.email}`}
+														onClick={() => openPassword(u)}
+													>
+														<FiKey aria-hidden="true" />
+													</button>
+													<button
+														type="button"
+														className={`${styles.actionBtn} ${u.active ? styles.actionBtnDanger : styles.actionBtnSuccess}`}
+														data-testid={`toggle-active-${u.id}`}
+														disabled={isSelf}
+														title={
+															isSelf
+																? glosary.errors.cannotDisableSelf
+																: u.active
+																? glosary.actionDeactivate
+																: glosary.actionActivate
+														}
+														aria-label={`${u.active ? glosary.actionDeactivate : glosary.actionActivate} ${u.name || u.email}`}
+														onClick={() => handleToggleActive(u)}
+													>
+														{u.active ? <FiUserX aria-hidden="true" /> : <FiUserCheck aria-hidden="true" />}
+													</button>
+													<button
+														type="button"
+														className={`${styles.actionBtn} ${styles.actionBtnDanger}`}
+														data-testid={`delete-user-${u.id}`}
+														disabled={deleteDisabled}
+														title={
+															isSelf
+																? glosary.errors.cannotDeleteSelf
+																: u.propertyCount > 0
+																? glosary.hasPropertiesHint
+																: glosary.actionDelete
+														}
+														aria-label={`${glosary.actionDelete} ${u.name || u.email}`}
+														onClick={() => openDelete(u)}
+													>
+														<FiTrash2 aria-hidden="true" />
+													</button>
 												</div>
 											</td>
-											<td data-label={glosary.colRole}>
-												<span className={roleBadgeClass(u.role)}>{glosary.roles[u.role]}</span>
-											</td>
-											<td data-label={glosary.colStatus}>
-												<span
-													className={`${styles.statusBadge} ${u.active ? styles.statusActive : styles.statusInactive}`}
-												>
-													<span className={styles.statusDot} aria-hidden="true" />
-													{u.active ? glosary.statusActive : glosary.statusInactive}
-												</span>
-											</td>
-											<td data-label={glosary.colProperties}>{u.propertyCount}</td>
-											<td data-label={glosary.colCreated}>{formatDate(u.createdAt, lang)}</td>
-											{isAdmin && (
-												<td data-label={glosary.colActions}>
-													<div className={styles.actionsCell}>
-														<button
-															type="button"
-															className={styles.iconBtn}
-															data-testid={`edit-user-${u.id}`}
-															title={glosary.actionEdit}
-															aria-label={`${glosary.actionEdit} ${u.name || u.email}`}
-															onClick={() => openEdit(u)}
-														>
-															<FiEdit2 aria-hidden="true" />
-														</button>
-														<button
-															type="button"
-															className={styles.iconBtn}
-															data-testid={`reset-pwd-${u.id}`}
-															title={glosary.actionPassword}
-															aria-label={`${glosary.actionPassword} ${u.name || u.email}`}
-															onClick={() => openPassword(u)}
-														>
-															<FiKey aria-hidden="true" />
-														</button>
-														<button
-															type="button"
-															className={`${styles.iconBtn} ${u.active ? styles.iconBtnDanger : styles.iconBtnSuccess}`}
-															data-testid={`toggle-active-${u.id}`}
-															disabled={isSelf}
-															title={
-																isSelf
-																	? glosary.errors.cannotDisableSelf
-																	: u.active
-																	? glosary.actionDeactivate
-																	: glosary.actionActivate
-															}
-															aria-label={`${u.active ? glosary.actionDeactivate : glosary.actionActivate} ${u.name || u.email}`}
-															onClick={() => handleToggleActive(u)}
-														>
-															{u.active ? <FiUserX aria-hidden="true" /> : <FiUserCheck aria-hidden="true" />}
-														</button>
-														<button
-															type="button"
-															className={`${styles.iconBtn} ${styles.iconBtnDanger}`}
-															data-testid={`delete-user-${u.id}`}
-															disabled={deleteDisabled}
-															title={
-																isSelf
-																	? glosary.errors.cannotDeleteSelf
-																	: u.propertyCount > 0
-																	? glosary.hasPropertiesHint
-																	: glosary.actionDelete
-															}
-															aria-label={`${glosary.actionDelete} ${u.name || u.email}`}
-															onClick={() => openDelete(u)}
-														>
-															<FiTrash2 aria-hidden="true" />
-														</button>
-													</div>
-												</td>
-											)}
-										</tr>
-									)
-								})}
-							</tbody>
-						</table>
-					</div>
+										)}
+									</tr>
+								)
+							})}
+						</tbody>
+					</table>
 				)}
 
-				<div className={styles.paginator}>
+				<div className={styles.paginatorContainer}>
+					<span>{glosaryProps.linesPerPage}</span>
+					<InputSelectMini initialValue={limit} list={PAGINATION_LIST} placeholder="15" onChange={handleLimit} />
 					<span>
 						{startIndex} - {endIndex} {glosaryProps.formStepConnector} {meta.totalData}
 					</span>
-					<div className={styles.pageControls}>
-						<button
-							type="button"
-							className={styles.pageBtn}
-							disabled={!meta.prevPage || loading}
-							aria-label="Previous page"
-							onClick={() => setPage((p) => Math.max(1, p - 1))}
-						>
-							<FiChevronLeft aria-hidden="true" />
-						</button>
-						<button
-							type="button"
-							className={styles.pageBtn}
-							disabled={!meta.nextPage || loading}
-							aria-label="Next page"
-							onClick={() => setPage((p) => Math.min(meta.totalPages, p + 1))}
-						>
-							<FiChevronRight aria-hidden="true" />
-						</button>
+					<div className={styles.pageControlContainer}>
+						<FiChevronsLeft onClick={() => handlePrevPage(5)} />
+						<FiChevronLeft className={styles.pageControl} onClick={() => handlePrevPage(1)} />
+						<FiChevronRight className={styles.pageControl} onClick={() => handleNextPage(1)} />
+						<FiChevronsRight onClick={() => handleNextPage(5)} />
 					</div>
 				</div>
-			</div>
+			</article>
 
 			{/* Create user dialog */}
 			{isAdmin && (

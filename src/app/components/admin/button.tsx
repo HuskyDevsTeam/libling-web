@@ -22,10 +22,11 @@ interface IButton {
     goTo?: string
     submit?: boolean
     grow?: boolean
+    testId?: string
 }
 
 
-export const Button: React.FC<IButton> = ({ type = 'main', title, Icon, loading = false, disabled = false, onClick = () => { }, submit = false, icon, goTo, grow=false }) => {
+export const Button: React.FC<IButton> = ({ type = 'main', title, Icon, loading = false, disabled = false, onClick = () => { }, submit = false, icon, goTo, grow = false, testId }) => {
     let style: {
         readonly [key: string]: string;
     }
@@ -65,19 +66,18 @@ export const Button: React.FC<IButton> = ({ type = 'main', title, Icon, loading 
             style = mainStyle
             break
     }
-    const [currentStyle, setCurrentStyle] = useState(disabled ? style.buttonDisabled : style.button)
+    const [pressed, setPressed] = useState(false)
     const router = useRouter()
     const handleMouseDown = () => {
         if (!loading && !disabled) {
-            setCurrentStyle(style?.buttonPressed)
+            setPressed(true)
         }
     }
     const handleMouseUp = () => {
-        if (!loading && !disabled) {
-            setCurrentStyle(style.button)
-        }
+        setPressed(false)
     }
 
+    const currentStyle = disabled ? style.buttonDisabled : pressed ? style.buttonPressed : style.button
     const isExternal = !!goTo && /^https:\/\//i.test(goTo)
 
     if (isExternal && !loading && !disabled) {
@@ -87,6 +87,7 @@ export const Button: React.FC<IButton> = ({ type = 'main', title, Icon, loading 
                 target="_blank"
                 rel="noopener noreferrer"
                 className={currentStyle}
+                data-testid={testId}
                 style={{ flexGrow: grow ? 1 : undefined }}
             >
                 {!!Icon && <Icon className={style.icon} />}
@@ -97,7 +98,19 @@ export const Button: React.FC<IButton> = ({ type = 'main', title, Icon, loading 
     }
 
     return (
-        <button className={currentStyle} onClick={loading || disabled ? () => { } : !!goTo ? () => { router.push(goTo) } : onClick} onMouseDown={handleMouseDown} onMouseUp={handleMouseUp} onTouchStart={handleMouseDown} onTouchEnd={handleMouseUp} type={submit ? 'submit' : 'button'} style={{flexGrow: grow ? 1: undefined}}>
+        <button
+            className={currentStyle}
+            data-testid={testId}
+            disabled={loading || disabled}
+            onClick={loading || disabled ? () => { } : !!goTo ? () => { router.push(goTo) } : onClick}
+            onMouseDown={handleMouseDown}
+            onMouseUp={handleMouseUp}
+            onMouseLeave={handleMouseUp}
+            onTouchStart={handleMouseDown}
+            onTouchEnd={handleMouseUp}
+            type={submit ? 'submit' : 'button'}
+            style={{ flexGrow: grow ? 1 : undefined }}
+        >
             {!!Icon && <Icon className={style.icon} />}
             {!!IconFunc && <IconFunc className={style.iconFunc} />}
 

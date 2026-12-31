@@ -90,6 +90,37 @@ describe.skipIf(!hasDb)('borrado logico y purga', () => {
 		expect(deleted).not.toContain('recent.webp')
 	})
 
+	it('eliminar definitivamente desde la papelera borra solo elementos borrados y conserva archivos compartidos', async () => {
+		const activeProp = await mk('active-no-purge')
+		const activeImg = await createPropertyImage({ name: 'a', description: '', path: 'https://cdn.test/active-keep.webp', propertyId: activeProp.id } as never)
+
+		// Un inmueble o foto activa NO puede eliminarse definitivamente
+		const { permanentlyDeleteProperty, permanentlyDeletePropertyImage } = await import('@/server/data')
+		expect((await permanentlyDeleteProperty(activeProp.id)).deleted).toBe(false)
+		expect((await permanentlyDeletePropertyImage(activeImg.id)).deleted).toBe(false)
+		expect(await prisma.property.count({ where: { id: activeProp.id } })).toBe(1)
+
+		// Dos inmuebles que comparten la misma imagen (simula duplicado): purgar uno no borra el archivo compartido
+		const trashedProp = await mk('trashed-purge')
+		await prisma.propertyImage.create({ data: { name: 'shared', description: '', path: 'https://cdn.test/active-keep.webp', propertyId: trashedProp.id } })
+		await prisma.propertyImage.create({ data: { name: 'unique', description: '', path: 'https://cdn.test/unique-purge.webp', originalKey: 'originals/unique-purge.jpg', propertyId: trashedProp.id } })
+		await deleteProperty(trashedProp.id)
+
+		const propPurge = await permanentlyDeleteProperty(trashedProp.id)
+		expect(propPurge.deleted).toBe(true)
+		expect(await prisma.property.count({ where: { id: trashedProp.id } })).toBe(0)
+		expect(deleted).toEqual(expect.arrayContaining(['unique-purge.webp', 'originals/unique-purge.jpg']))
+		expect(deleted).not.toContain('active-keep.webp')
+
+		// Imagen suelta en papelera de inmueble activo si se purga definitivamente
+		const soloImg = await createPropertyImage({ name: 'solo2', description: '', path: 'https://cdn.test/solo-purge.webp', propertyId: activeProp.id } as never)
+		await deletePropertyImage(soloImg.id)
+		const imgPurge = await permanentlyDeletePropertyImage(soloImg.id)
+		expect(imgPurge.deleted).toBe(true)
+		expect(await prisma.propertyImage.count({ where: { id: soloImg.id } })).toBe(0)
+		expect(deleted).toContain('solo-purge.webp')
+	})
+
 	it('la ruta diaria exige CRON_SECRET', async () => {
 		const call = (h?: string) => POST(new Request('http://x/api/cron/maintenance', { method: 'POST', headers: h ? { authorization: h } : {} }))
 		delete process.env.CRON_SECRET

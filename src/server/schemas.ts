@@ -99,7 +99,10 @@ export const propertyUpdate = z.object(propertyBase).partial()
 
 export const propertyTypeCreate = z.object({ name: text(80).min(1), code: text(80).min(1) })
 
-export const affiliateSearch = z.object({ search: optionalText(100) })
+export const affiliateSearch = z.object({
+	search: optionalText(100),
+	status: z.enum(["active", "overdue"]).optional(),
+})
 export const affiliateOrderBy = z.partialRecord(
 	z.enum(["id", "name", "email", "status", "phone", "plan", "plan_date"]),
 	orderDirection

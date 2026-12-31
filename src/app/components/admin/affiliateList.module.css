@@ -8,20 +8,15 @@
 }
 
 .cardTop {
-    padding-top: 24px;
-    padding-left: 24px;
-    padding-right: 24px;
-    box-shadow: 0px 2px 4px #1973FA1A;
-}
-
-.cardHeader {
     display: flex;
     flex-direction: row;
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: 16px 24px;
-    padding-bottom: 24px;
+    gap: 12px 24px;
+    padding: 0 24px;
+    min-height: 60px;
+    box-shadow: 0px 2px 4px #1973FA1A;
 }
 
 .listTools {
@@ -31,6 +26,7 @@
     justify-content: flex-end;
     align-items: center;
     gap: 12px;
+    padding: 10px 0;
 }
 
 .exportBtn {
@@ -66,43 +62,56 @@
     outline-offset: 2px;
 }
 
-.cardTitle {
-    font-size: 18px;
-    color: #000000DE;
-}
-
 .cardContent {
     flex-grow: 1;
-    padding: 20px 4px;
-    padding-top: 4px;
+    padding: 4px 4px 20px;
 }
 
 .tabContainer {
     display: flex;
     flex-direction: row;
-    align-items: center;
+    align-items: stretch;
+    align-self: stretch;
     gap: 8px;
 }
 
-.tab {
-    padding: 16px;
+.tab,
+.selectedTab {
+    display: inline-flex;
+    align-items: center;
+    padding: 18px 16px;
     font-size: 14px;
-    color: #00000099;
+    font-family: inherit;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
     cursor: pointer;
+    white-space: nowrap;
+    transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.tab {
+    color: #00000099;
+}
+
+.tab:hover {
+    color: #1973FA;
 }
 
 .selectedTab {
-    padding: 16px;
-    font-size: 14px;
     color: #1973FA;
-    border-bottom: 2px solid #1973FA;
-    cursor: pointer;
+    border-bottom-color: #1973FA;
+}
 
+.tab:focus-visible,
+.selectedTab:focus-visible,
+.actionBtn:focus-visible {
+    outline: 2px solid #1973FA;
+    outline-offset: -2px;
+    border-radius: 4px;
 }
 
 .tableContainer {
-    /* border-collapse: separate; */
-    /* border-spacing: 20px; */
     width: 100%;
     padding: 0px 24px;
     font-size: 14px;
@@ -119,32 +128,10 @@
 }
 
 .tableContainer thead th {
-    padding: 26px 0px;
+    padding: 22px 0px;
     padding-right: 20px;
     border-bottom: 1px solid #0000001F;
     text-align: left;
-}
-
-.basicContainer {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 12px;
-}
-
-.basicMini {
-    border-radius: 10px;
-}
-
-.basicTextContainer {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.basicSubtitle {
-    font-size: 12px;
-    color: #00000099;
 }
 
 .badge {
@@ -153,6 +140,7 @@
     padding: 4px 10px;
     font-size: 12px;
     color: #FF4444;
+    white-space: nowrap;
 }
 
 .badgeActive {
@@ -161,21 +149,57 @@
     padding: 4px 10px;
     font-size: 12px;
     color: #009B0D;
-
+    white-space: nowrap;
 }
 
 .actionContainer {
     display: flex;
     flex-direction: row;
-    justify-content: center;
-    gap: 12px;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 4px;
 }
 
-.action {
+.actionBtn {
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
     color: #00000099;
-    font-size: 24px;
-    padding: 2px;
+    font-size: 19px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.actionBtn:hover {
+    background-color: #F4F7FE;
+    color: #1973FA;
+}
+
+.emptySearchState {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 56px 24px;
+    text-align: center;
+}
+
+.emptySearchIcon {
+    font-size: 40px;
+    color: var(--libling-main-ui-color);
+    opacity: 0.85;
+}
+
+.emptySearchText {
+    margin: 0;
+    font-size: 15px;
+    color: #00000099;
 }
 
 .paginatorContainer {
@@ -184,7 +208,7 @@
     justify-content: flex-end;
     align-items: center;
     font-size: 12px;
-    padding-top: 40px;
+    padding-top: 32px;
     padding-left: 24px;
     padding-right: 24px;
     padding-bottom: 16px;
@@ -206,89 +230,11 @@
     font-size: 18px;
 }
 
-.actionBar {
-    display: flex;
-    flex-direction: row;
-    justify-content: flex-start;
-    flex-grow: 1;
-    height: 100%;
-    color: #000000DE;
-}
-
-.actionButton {
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    padding: 0px 24px;
-    cursor: pointer;
-}
-
-.actionButton:hover {
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    padding: 0px 24px;
-    background-color: #E2F2FF;
-    cursor: pointer;
-}
-
-.actionButton:hover span {
-    font-size: 14px;
-    color: #1973FA;
-}
-
-.actionButton span {
-    font-size: 14px;
-}
-
-.actionInfo {
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    padding: 0px 24px;
-    padding-right: 48px;
-}
-
-.actionIcon {
-    font-size: 32px;
-    padding: 4px;
-    color: #00000099;
-}
-
-.actionButton:hover .actionIcon {
-    font-size: 32px;
-    padding: 4px;
-    color: #1973FA;
-}
-
-.modalIconPublish {
-    font-size: 48px;
-    padding: 4px;
-    color: #1973FA;
-}
-
-.modalIconDelete {
-    font-size: 48px;
-    padding: 4px;
-    color: #FF4444;
-}
-
 .modalButtons {
     display: flex;
     flex-direction: row;
     gap: 24px;
     justify-content: flex-end;
-}
-
-.modalText {
-    color: #00000099;
-    font-size: 14px;
 }
 
 .sectionTitle {
@@ -320,6 +266,7 @@
     flex-direction: column;
     gap: 16px;
 }
+
 .modalList {
     padding-bottom: 24px;
     padding-top: 24px;
@@ -337,27 +284,22 @@
     font-weight: 400;
     line-height: 21px;
     text-align: left;
-
 }
 
 .rowDescriptionBase {
     width: 180px;
 }
-.listTitle{
+
+.listTitle {
     font-size: 19px;
     font-weight: 500;
     line-height: 28.5px;
     letter-spacing: 0.0015em;
     text-align: left;
     color: #1973FA;
+}
 
-}
-.modalContainer{
-    width: 80vw;
-    display: flex;
-    flex-direction: column;
-}
-.listRow{
+.listRow {
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -367,27 +309,46 @@
     line-height: 21px;
     text-align: left;
     border-bottom: 1px solid #0000001F;
-
 }
-.listColumnTitle{
+
+.listColumnTitle {
     width: 33%;
     padding: 10px 0px;
 }
-.listColumnContent{
+
+.listColumnContent {
     width: 33%;
     padding: 20px 0px;
 }
 
-/* Mobile only: table becomes stacked cards */
+/* Mobile only: table becomes stacked cards matching /admin/properties */
 @media (max-width: 768px) {
     .cardTop {
-        padding-left: 16px;
-        padding-right: 16px;
-        padding-top: 16px;
+        flex-direction: column-reverse;
+        align-items: stretch;
+        gap: 0;
+        padding: 0 16px;
+        min-height: auto;
     }
 
-    .cardHeader {
-        padding-bottom: 16px;
+    .listTools {
+        justify-content: flex-end;
+        padding: 12px 0 4px;
+    }
+
+    .exportBtn {
+        font-size: 14px;
+        padding: 6px 14px;
+    }
+
+    .tabContainer {
+        overflow-x: auto;
+    }
+
+    .tab,
+    .selectedTab {
+        white-space: nowrap;
+        padding: 12px;
     }
 
     .cardContent {
@@ -422,12 +383,16 @@
         overflow-wrap: anywhere;
     }
 
-    .tableContainer tbody tr td:nth-child(1) { grid-column: 1; grid-row: 1; font-weight: 500; }
-    .tableContainer tbody tr td:nth-child(2) { grid-column: 1; grid-row: 2; color: #00000099; font-size: 13px; }
-    .tableContainer tbody tr td:nth-child(3) { grid-column: 1; grid-row: 3; color: #00000099; font-size: 13px; }
-    .tableContainer tbody tr td:nth-child(4) { grid-column: 1; grid-row: 4; color: #00000099; font-size: 13px; }
-    .tableContainer tbody tr td:nth-child(5) { grid-column: 2; grid-row: 1; justify-self: end; }
-    .tableContainer tbody tr td:nth-child(6) { grid-column: 2; grid-row: 2 / 5; align-self: end; }
+    .cellName { grid-column: 1; grid-row: 1; font-weight: 500; color: #000000DE; }
+    .cellPhone { grid-column: 1; grid-row: 2; color: #00000099; font-size: 13px; }
+    .cellEmail { grid-column: 1; grid-row: 3; color: #00000099; font-size: 13px; }
+    .cellLastPay { grid-column: 1; grid-row: 4; color: #00000099; font-size: 12px; }
+    .cellStatus { grid-column: 2; grid-row: 1; justify-self: end; }
+    .cellActions { grid-column: 2; grid-row: 2 / 5; align-self: end; justify-self: end; }
+
+    .actionContainer {
+        justify-content: flex-end;
+    }
 
     .paginatorContainer {
         flex-wrap: wrap;

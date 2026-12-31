@@ -82,13 +82,13 @@
     .aside,
     .asideClosed {
         position: fixed;
-        top: 64px;
+        top: 0;
         left: 0;
         bottom: 0;
-        z-index: 20;
+        z-index: 50;
         width: 256px;
         min-width: 0;
-        padding: 32px 16px;
+        padding: 24px 16px;
         opacity: 1;
         transform: translateX(-100%);
         visibility: hidden;

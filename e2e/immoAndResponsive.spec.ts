@@ -215,19 +215,27 @@ test('Immo publico: ordenamiento, referencia LIB-XXXX, WhatsApp prellenado, JSON
 	expect(pageErrors).toEqual([])
 })
 
-test('Admin: duplicar inmueble, referencia LIB-XXXX y exportacion CSV de inmuebles y afiliados', async ({ page }) => {
+test('Admin: busqueda contextual en navbar, confirmacion al duplicar, papelera con borrado definitivo y CSV', async ({ page }) => {
 	await loginAsAdmin(page)
-	await page.goto('/es/admin/properties')
+	await page.goto('/es/admin/dashboard')
+	await expect(page.getByTestId('admin-navbar-search')).toHaveCount(0)
 
-	// Buscar por referencia exacta
-	const search = page.locator('input[placeholder]').first()
+	await page.goto('/es/admin/properties')
+	// Sin titulo repetido dentro de la tarjeta
+	await expect(page.locator('main h2')).toHaveCount(0)
+
+	// Busqueda contextual en navbar por referencia exacta
+	const search = page.getByTestId('admin-navbar-search')
+	await expect(search).toBeVisible()
+	await expect(search).toHaveAttribute('data-search-scope', 'properties')
 	await search.fill(formatPropertyRef(ids.cheapId))
 	await expect(page.getByText(`Piso ${tag}`)).toBeVisible()
 
-	// Vista previa en Admin: sin superposicion imagen/texto y sin "/" suelta en venta con frecuency='0'
+	// Vista previa en Admin: navbar sin buscador, sin superposicion imagen/texto y sin "/" suelta en venta con frecuency='0'
 	for (const width of [1440, 1280]) {
 		await page.setViewportSize({ width, height: 900 })
 		await page.goto(`/es/admin/properties/${ids.expensiveId}`)
+		await expect(page.getByTestId('admin-navbar-search')).toHaveCount(0)
 		const priceText = (await page.getByTestId('admin-property-price').textContent())?.trim() || ''
 		expect(priceText).toContain('1.250.000')
 		expect(priceText).not.toContain('/')
@@ -242,23 +250,70 @@ test('Admin: duplicar inmueble, referencia LIB-XXXX y exportacion CSV de inmuebl
 
 	await page.setViewportSize({ width: 1440, height: 900 })
 	await page.goto('/es/admin/properties')
+	await expect(search).toHaveValue('')
 	await search.fill(formatPropertyRef(ids.cheapId))
 	await expect(page.getByText(`Piso ${tag}`)).toBeVisible()
 
-	// Duplicar inmueble -> crea copia en borrador
+	// Duplicar inmueble -> requiere confirmacion (cancelar no duplica, confirmar crea copia en borrador)
 	await page.getByTestId(`duplicate-property-${ids.cheapId}`).click()
+	const duplicateDialog = page.locator('dialog[open]')
+	await expect(duplicateDialog).toBeVisible()
+	await duplicateDialog.getByTestId('cancel-duplicate-property').click()
+	await expect(duplicateDialog).not.toBeVisible()
+	expect(await prisma.property.count({ where: { title: `Piso ${tag} (Copia)` } })).toBe(0)
+
+	await page.getByTestId(`duplicate-property-${ids.cheapId}`).click()
+	await expect(duplicateDialog).toBeVisible()
+	await duplicateDialog.getByTestId('confirm-duplicate-property').click()
+	await expect(duplicateDialog).not.toBeVisible()
+
 	await search.fill(`Piso ${tag} (Copia)`)
 	await expect(page.getByText(`Piso ${tag} (Copia)`)).toBeVisible()
+	const copiedProp = await prisma.property.findFirstOrThrow({ where: { title: `Piso ${tag} (Copia)` } })
+
+	// Enviar la copia a la papelera y probar eliminacion definitiva con confirmacion
+	await page.getByTestId(`delete-property-${copiedProp.id}`).click()
+	await page.getByTestId('confirm-soft-delete-property').click()
+	await expect(page.getByTestId(`delete-property-${copiedProp.id}`)).toHaveCount(0)
+
+	await page.goto('/es/admin/trash')
+	await expect(page.locator('main h2')).toHaveCount(0)
+	await expect(search).toHaveAttribute('data-search-scope', 'trash')
+	await expect(search).toHaveValue('')
+	await search.fill(`Piso ${tag} (Copia)`)
+	const trashRow = page.getByTestId(`trash-property-${copiedProp.id}`)
+	await expect(trashRow).toBeVisible()
+
+	// Cancelar borrado definitivo mantiene el elemento en papelera
+	await page.getByTestId(`purge-trash-property-${copiedProp.id}`).click()
+	const purgeDialog = page.locator('dialog[open]')
+	await expect(purgeDialog).toBeVisible()
+	await purgeDialog.getByTestId('cancel-purge-trash').click()
+	await expect(purgeDialog).not.toBeVisible()
+	await expect(trashRow).toBeVisible()
+
+	// Confirmar borrado definitivo elimina de UI y DB
+	await page.getByTestId(`purge-trash-property-${copiedProp.id}`).click()
+	await expect(purgeDialog).toBeVisible()
+	await purgeDialog.getByTestId('confirm-purge-trash').click()
+	await expect(purgeDialog).not.toBeVisible()
+	await expect(trashRow).toHaveCount(0)
+	expect(await prisma.property.count({ where: { id: copiedProp.id } })).toBe(0)
 
 	// Exportacion CSV inmuebles (misma sesion autenticada)
+	await page.goto('/es/admin/properties')
 	await expect(page.getByTestId('export-properties-csv')).toBeVisible()
 	const propCsvRes = await page.request.get('/api/admin/export/properties')
 	expect(propCsvRes.status()).toBe(200)
 	const propCsvText = await propCsvRes.text()
 	expect(propCsvText).toContain(formatPropertyRef(ids.cheapId))
 
-	// Exportacion CSV afiliados
+	// Afiliados: busqueda contextual en navbar, sin titulo repetido y exportacion CSV
 	await page.goto('/es/admin/affiliates')
+	await expect(page.locator('main h2')).toHaveCount(0)
+	await expect(search).toHaveAttribute('data-search-scope', 'affiliates')
+	await search.fill(`${tag} Afiliado`)
+	await expect(page.getByText(`${tag} Afiliado`)).toBeVisible()
 	await expect(page.getByTestId('export-affiliates-csv')).toBeVisible()
 	const affCsvRes = await page.request.get('/api/admin/export/affiliates')
 	expect(affCsvRes.status()).toBe(200)
@@ -278,10 +333,13 @@ test('Verificacion responsive (0 overflow horizontal) en movil 375px, tablet 768
 		`/es/immo/${expensiveSlug}`,
 	]
 	const adminRoutes = [
+		'/es/admin/dashboard',
 		'/es/admin/properties',
 		`/es/admin/properties/${ids.expensiveId}`,
 		'/es/admin/affiliates',
 		'/es/admin/users',
+		'/es/admin/trash',
+		'/es/admin/profile',
 	]
 
 	for (const vp of viewports) {

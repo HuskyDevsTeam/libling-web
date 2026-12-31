@@ -127,6 +127,26 @@ export async function restorePropertyImage(imageId: number) {
 	return data.restorePropertyImage(v.id.parse(imageId))
 }
 
+export async function permanentlyDeleteProperty(propertyId: number) {
+	const actor = await requireRole("AGENT")
+	const id = v.id.parse(propertyId)
+	const result = await data.permanentlyDeleteProperty(id)
+	if (result.deleted) {
+		logger.info("property_purged_permanently", { actorId: actor.id, propertyId: id, files: result.files })
+	}
+	return result
+}
+
+export async function permanentlyDeletePropertyImage(imageId: number) {
+	const actor = await requireRole("AGENT")
+	const id = v.id.parse(imageId)
+	const result = await data.permanentlyDeletePropertyImage(id)
+	if (result.deleted) {
+		logger.info("property_image_purged_permanently", { actorId: actor.id, imageId: id, files: result.files })
+	}
+	return result
+}
+
 export async function createPropertyType(input: { name: string; code: string }) {
 	await requireRole("AGENT")
 	return data.createPropertyType(v.propertyTypeCreate.parse(input))

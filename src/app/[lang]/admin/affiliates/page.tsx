@@ -1,8 +1,8 @@
 import React from 'react'
-import styles from './page.module.css'
+import styles from '../properties/page.module.css'
 import { dict } from '@/app/utils'
 import { IPage } from '../layout'
-import { FiCreditCard, FiHome } from 'react-icons/fi'
+import { FiCreditCard } from 'react-icons/fi'
 import { poppinsMedium } from '@/app/fonts'
 import Link from 'next/link'
 import { getAffiliates } from '@/server/data'
@@ -24,7 +24,7 @@ const Affiliate: React.FC<IPage> = async props => {
     <div className={styles.titleBar}>
       <h1 className={styles.titleBarTitle} style={poppinsMedium.style}>{glosaryNav.affiliateTitle}</h1>
       <div className={styles.breadcrumsContainer}>
-        <Link href={'/admin/affiliates'}>
+        <Link href={'/admin/dashboard'}>
           <span className={styles.breadcrumsLink}>{glosaryNav.dashboardTitle}</span>
         </Link>
         <span className={styles.breadcrumsText}>/</span>
@@ -37,7 +37,6 @@ const Affiliate: React.FC<IPage> = async props => {
           ?
 
           <div className={styles.card}>
-            <h2 className={styles.cardTitle} style={poppinsMedium.style}>{glosary.indexTitle}</h2>
             <article className={styles.cardContent}>
               <div className={styles.emptyContainer}>
                 <FiCreditCard className={styles.emptyIcon} />

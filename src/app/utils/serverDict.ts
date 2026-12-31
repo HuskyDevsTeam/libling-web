@@ -211,7 +211,7 @@ export const dict = {
 			listLastPay: "Último pago",
 			listStatus: "Estado",
 			listActions: "Acciones",
-			listActive: "Al dia",
+			listActive: "Al día",
 			listInactive: "En mora",
 			linesPerPage: "Líneas por página",
 			selecteds: "seleccionados",

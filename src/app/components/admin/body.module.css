@@ -87,12 +87,12 @@
     .backdrop {
         display: block;
         position: fixed;
-        top: 64px;
+        top: 0;
         left: 0;
         right: 0;
         bottom: 0;
         background-color: #00000060;
-        z-index: 10;
+        z-index: 40;
     }
 
     .main {

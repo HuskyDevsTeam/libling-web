@@ -406,6 +406,7 @@ export interface IUpdateAffiliateData {
   }
   export interface IAffiliateSearch {
 	search?: string
+	status?: "active" | "overdue"
 	id?: number
 	name?:string
 	email?:string

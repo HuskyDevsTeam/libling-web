@@ -24,6 +24,7 @@ import countries from "@/app/utils/countries.json"
 import { slugify } from "@/app/utils/slug"
 import { parsePropertyRefId } from "@/app/utils/propertyRef"
 import { invalidate, memo } from "@/server/memo"
+import { purgeSingleProperty, purgeSinglePropertyImage } from "@/server/maintenance"
 import { type Role, visibleRolesFor } from "@/app/utils/roles"
 
 const CATALOG_TTL = 60_000
@@ -582,6 +583,16 @@ export async function restorePropertyImage(id: number) {
 	invalidate("properties")
 	return { count }
 }
+export async function permanentlyDeleteProperty(id: number) {
+	const result = await purgeSingleProperty(prisma, id)
+	if (result.deleted) invalidate("properties")
+	return result
+}
+export async function permanentlyDeletePropertyImage(id: number) {
+	const result = await purgeSinglePropertyImage(prisma, id)
+	if (result.deleted) invalidate("properties")
+	return result
+}
 async function setActive(ids: number[], active: boolean) {
 	// Un solo UPDATE para todos (antes eran N consultas en paralelo)
 	const { count } = await prisma.property.updateMany({ where: { id: { in: ids }, deletedAt: null }, data: { active } })
@@ -682,10 +693,16 @@ export const getAffiliates = async (
 	page: number = 1,
 	limit: number = 15
 ) => {
-	const { search, ...rest } = filters
+	const { search, status, ...rest } = filters
 	const term = search?.trim()
+	const now = new Date()
 	const where = {
 		...rest,
+		...(status === "active"
+			? { plan_date: { gt: now } }
+			: status === "overdue"
+			? { plan_date: { lte: now } }
+			: {}),
 		OR: term
 			? [
 					{ name: { contains: term, mode: "insensitive" as const } },
@@ -826,8 +843,9 @@ export const showPay = async (filters: IPaySearch) => {
 	return pay
 }
 export const showAffiliate = async (filters: IAffiliateSearch) => {
+	const { search: _search, status: _status, ...where } = filters
 	const affiliate = await prisma.affiliate.findFirst({
-		where: filters,
+		where,
 		include: {
 			country: true,
 			Pay: true,

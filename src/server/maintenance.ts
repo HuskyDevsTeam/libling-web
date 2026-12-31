@@ -10,23 +10,16 @@ import { deleteObject, getObject, keyFromUrl, putObject } from "./storage.ts"
  */
 export const RETENTION_DAYS = 90
 
-export async function purgeDeleted(prisma: PrismaClient, now = new Date()) {
-	const limit = new Date(now.getTime() - RETENTION_DAYS * 24 * 60 * 60 * 1000)
-	const result = { properties: 0, images: 0, files: 0, fileErrors: 0 }
-	const removeFiles = async (keys: string[]) => {
-		for (const key of keys.filter((k, i) => keys.indexOf(k) === i)) {
-			try {
-				await deleteObject(key)
-				result.files++
-			} catch (e) {
-				result.fileErrors++
-				console.error(`purga: no se pudo borrar ${key}: ${(e as Error).message}`)
-			}
-		}
-	}
-	const select = { id: true, path: true, thumbPath: true, originalKey: true } as const
+const IMAGE_SELECT = { id: true, path: true, thumbPath: true, originalKey: true } as const
 
-	const isUrlShared = async (url: string, excludePropertyId?: number, excludeImageId?: number) => {
+async function removeUnsharedFiles(
+	prisma: PrismaClient,
+	urls: (string | null | undefined)[],
+	extraKeys: (string | null | undefined)[],
+	excludePropertyId?: number,
+	excludeImageId?: number
+): Promise<{ files: number; fileErrors: number }> {
+	const isUrlShared = async (url: string) => {
 		const [otherImg, otherProp] = await Promise.all([
 			prisma.propertyImage.findFirst({
 				where: {
@@ -47,42 +40,94 @@ export async function purgeDeleted(prisma: PrismaClient, now = new Date()) {
 		return Boolean(otherImg || otherProp)
 	}
 
-	const unsharedKeys = async (
-		urls: (string | null | undefined)[],
-		extraKeys: (string | null | undefined)[],
-		excludePropertyId?: number,
-		excludeImageId?: number
-	) => {
-		const safe: string[] = []
-		const uniqueUrls = Array.from(new Set(urls.filter((u): u is string => !!u)))
-		for (const u of uniqueUrls) {
-			const k = keyFromUrl(u)
-			if (!k) continue
-			if (!(await isUrlShared(u, excludePropertyId, excludeImageId))) safe.push(k)
-		}
-		for (const k of extraKeys) {
-			if (k) safe.push(k)
-		}
-		return safe
+	const isOriginalKeyShared = async (key: string) => {
+		const other = await prisma.propertyImage.findFirst({
+			where: {
+				...(excludePropertyId ? { propertyId: { not: excludePropertyId } } : {}),
+				...(excludeImageId ? { id: { not: excludeImageId } } : {}),
+				originalKey: key,
+			},
+			select: { id: true },
+		})
+		return Boolean(other)
 	}
+
+	const keysToDelete: string[] = []
+	const uniqueUrls = Array.from(new Set(urls.filter((u): u is string => !!u)))
+	for (const u of uniqueUrls) {
+		const k = keyFromUrl(u)
+		if (!k) continue
+		if (!(await isUrlShared(u))) keysToDelete.push(k)
+	}
+	for (const k of Array.from(new Set(extraKeys.filter((x): x is string => !!x)))) {
+		if (!(await isOriginalKeyShared(k))) keysToDelete.push(k)
+	}
+
+	let files = 0
+	let fileErrors = 0
+	for (const key of Array.from(new Set(keysToDelete))) {
+		try {
+			await deleteObject(key)
+			files++
+		} catch (e) {
+			fileErrors++
+			console.error(`purga: no se pudo borrar ${key}: ${(e as Error).message}`)
+		}
+	}
+	return { files, fileErrors }
+}
+
+/** Elimina definitivamente un inmueble que ya esta en la papelera (deletedAt != null) y sus archivos no compartidos. */
+export async function purgeSingleProperty(prisma: PrismaClient, id: number) {
+	const p = await prisma.property.findFirst({
+		where: { id, deletedAt: { not: null } },
+		select: { id: true, thumbnail: true, thumbnailWebp: true, PropertyImage: { select: IMAGE_SELECT } },
+	})
+	if (!p) return { deleted: false, files: 0, fileErrors: 0 }
+	const urls = [...p.PropertyImage.flatMap((img) => [img.path, img.thumbPath]), p.thumbnail, p.thumbnailWebp]
+	const origKeys = p.PropertyImage.map((img) => img.originalKey)
+	const { files, fileErrors } = await removeUnsharedFiles(prisma, urls, origKeys, p.id)
+	await prisma.property.delete({ where: { id: p.id } })
+	return { deleted: true, files, fileErrors }
+}
+
+/** Elimina definitivamente una imagen suelta que ya esta en la papelera (inmueble activo, imagen borrada). */
+export async function purgeSinglePropertyImage(prisma: PrismaClient, id: number) {
+	const img = await prisma.propertyImage.findFirst({
+		where: { id, deletedAt: { not: null }, property: { deletedAt: null } },
+		select: IMAGE_SELECT,
+	})
+	if (!img) return { deleted: false, files: 0, fileErrors: 0 }
+	const { files, fileErrors } = await removeUnsharedFiles(prisma, [img.path, img.thumbPath], [img.originalKey], undefined, img.id)
+	await prisma.propertyImage.delete({ where: { id: img.id } })
+	return { deleted: true, files, fileErrors }
+}
+
+export async function purgeDeleted(prisma: PrismaClient, now = new Date()) {
+	const limit = new Date(now.getTime() - RETENTION_DAYS * 24 * 60 * 60 * 1000)
+	const result = { properties: 0, images: 0, files: 0, fileErrors: 0 }
 
 	// Inmuebles: primero sus archivos (solo si no son compartidos por un duplicado), luego la fila
 	const properties = await prisma.property.findMany({
 		where: { deletedAt: { lt: limit } },
-		select: { id: true, thumbnail: true, thumbnailWebp: true, PropertyImage: { select } },
+		select: { id: true, thumbnail: true, thumbnailWebp: true, PropertyImage: { select: IMAGE_SELECT } },
 		take: 200,
 	})
 	for (const p of properties) {
 		const urls = [...p.PropertyImage.flatMap((img) => [img.path, img.thumbPath]), p.thumbnail, p.thumbnailWebp]
 		const origKeys = p.PropertyImage.map((img) => img.originalKey)
-		await removeFiles(await unsharedKeys(urls, origKeys, p.id))
+		const stats = await removeUnsharedFiles(prisma, urls, origKeys, p.id)
+		result.files += stats.files
+		result.fileErrors += stats.fileErrors
 		await prisma.property.delete({ where: { id: p.id } })
 		result.properties++
 	}
 	// Imagenes sueltas borradas (el inmueble sigue activo)
-	const images = await prisma.propertyImage.findMany({ where: { deletedAt: { lt: limit } }, select, take: 500 })
+	const images = await prisma.propertyImage.findMany({ where: { deletedAt: { lt: limit } }, select: IMAGE_SELECT, take: 500 })
 	for (const img of images) {
-		await removeFiles(await unsharedKeys([img.path, img.thumbPath], [img.originalKey], undefined, img.id))
+		const stats = await removeUnsharedFiles(prisma, [img.path, img.thumbPath], [img.originalKey], undefined, img.id)
+		result.files += stats.files
+		result.fileErrors += stats.fileErrors
 		await prisma.propertyImage.delete({ where: { id: img.id } })
 		result.images++
 	}

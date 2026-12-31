@@ -28,7 +28,7 @@ const Properties: React.FC<IPage> = async props => {
     <div className={styles.titleBar}>
       <h1 className={styles.titleBarTitle} style={poppinsMedium.style}>{glosaryNav.propertiesTitle}</h1>
       <div className={styles.breadcrumsContainer}>
-        <Link href={'/admin/properties'}>
+        <Link href={'/admin/dashboard'}>
           <span className={styles.breadcrumsLink}>{glosaryNav.dashboardTitle}</span>
         </Link>
         <span className={styles.breadcrumsText}>/</span>
@@ -41,7 +41,6 @@ const Properties: React.FC<IPage> = async props => {
           ?
 
           <div className={styles.card}>
-            <h2 className={styles.cardTitle} style={poppinsMedium.style}>{glosary.indexTitle}</h2>
             <article className={styles.cardContent}>
               <div className={styles.emptyContainer}>
                 <FiHome className={styles.emptyIcon} />
