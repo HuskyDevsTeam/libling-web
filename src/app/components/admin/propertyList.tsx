@@ -273,9 +273,16 @@ const PropertyList: React.FC<IPropertyList> = ({ lang, initialData, metaData, ca
                     }
                 </div>
                 <div className={styles.listTools}>
-                    <a href="/api/admin/export/properties" download className={styles.exportBtn} data-testid="export-properties-csv">
+                    <a
+                        href="/api/admin/export/properties"
+                        download
+                        className={styles.exportBtn}
+                        data-testid="export-properties-csv"
+                        title={glosary.exportCsv}
+                        aria-label={glosary.exportCsv}
+                    >
                         <FiDownload aria-hidden="true" />
-                        <span>{glosary.exportCsv}</span>
+                        <span className={styles.exportLabel}>{glosary.exportCsv}</span>
                     </a>
                     {canEdit && (
                         <div className={styles.registerDesktop}>

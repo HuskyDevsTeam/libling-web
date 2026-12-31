@@ -394,24 +394,36 @@
 /* Mobile only: the table turns into stacked cards */
 @media (max-width: 768px) {
     .cardTop {
-        flex-direction: column-reverse;
-        align-items: stretch;
-        gap: 0;
-        padding: 0 16px;
-        min-height: auto;
+        flex-direction: row;
+        flex-wrap: nowrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        padding: 0 12px 0 16px;
+        min-height: 48px;
     }
 
     .listTools {
-        justify-content: flex-end;
-        padding: 12px 0 4px;
+        flex-shrink: 0;
+        padding: 0;
+        gap: 8px;
     }
 
     .exportBtn {
-        font-size: 14px;
-        padding: 6px 14px;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        border-radius: 50%;
+        font-size: 16px;
+    }
+
+    .exportLabel {
+        display: none;
     }
 
     .tabContainer {
+        flex: 1 1 auto;
+        min-width: 0;
         overflow-x: auto;
     }
 

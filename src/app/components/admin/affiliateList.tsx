@@ -220,9 +220,16 @@ const AffiliateList: React.FC<IAffiliateList> = ({ lang, initialData, metaData }
                     ))}
                 </div>
                 <div className={styles.listTools}>
-                    <a href="/api/admin/export/affiliates" download className={styles.exportBtn} data-testid="export-affiliates-csv">
+                    <a
+                        href="/api/admin/export/affiliates"
+                        download
+                        className={styles.exportBtn}
+                        data-testid="export-affiliates-csv"
+                        title={glosary.exportCsv}
+                        aria-label={glosary.exportCsv}
+                    >
                         <FiDownload aria-hidden="true" />
-                        <span>{glosary.exportCsv}</span>
+                        <span className={styles.exportLabel}>{glosary.exportCsv}</span>
                     </a>
                 </div>
             </div>
