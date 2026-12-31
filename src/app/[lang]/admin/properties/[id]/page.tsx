@@ -47,7 +47,9 @@ const Detail: React.FC<IDetail> = async props => {
     if (!property) notFound()
     const glosary = dict[lang].immo
     const glosaryAdmin = dict[lang].adminProperties
+    const glosaryNav = dict[lang].adminNav
     const glosaryData = dict[lang].data
+    const refCode = formatPropertyRef(property.id)
     const heatingType = mecanismosCalefaccion.find(el => el.key.toString() === property?.heatingType?.toString())?.value
     const heatingMedium = mediosCalefaccion.find(el => el.key.toString() === property?.heatingMedium?.toString())?.value
     const heatingEnergy = combustiblesCalefaccion.find(el => el.key.toString() === property?.heatingEnergy?.toString())?.value
@@ -58,7 +60,16 @@ const Detail: React.FC<IDetail> = async props => {
         ? rentPaymentPeriods.find(el => el.key.toString() === property.frecuency?.toString())?.value
         : undefined
     return (<>
-        <InnerNav text={glosaryAdmin.actionPreview} admin={true} />
+        <InnerNav
+            text={glosaryAdmin.actionPreview}
+            admin={true}
+            backHref={`/${lang}/admin/properties`}
+            breadcrumbs={[
+                { label: glosaryNav.dashboardTitle, href: `/${lang}/admin/dashboard` },
+                { label: glosaryNav.propertiesTitle, href: `/${lang}/admin/properties` },
+                { label: refCode },
+            ]}
+        />
         <div className={styles.card}>
             {canEdit && (
                 <div className={styles.cardTopActions}>

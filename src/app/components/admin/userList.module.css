@@ -172,6 +172,8 @@
 	width: 100%;
 	padding: 0 24px;
 	font-size: 14px;
+	border-collapse: separate;
+	border-spacing: 0;
 }
 
 .tableContainer thead th {

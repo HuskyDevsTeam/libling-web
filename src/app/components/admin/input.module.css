@@ -35,18 +35,41 @@
     color: #fff;
 }
 .link{
-    display: flex;
+    display: inline-flex;
     flex-direction: row;
-    gap: 8px;
+    gap: 6px;
     align-items: center;
     justify-content: center;
     cursor: pointer;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    padding: 4px 2px;
+}
+.link:focus-visible{
+    outline: 2px solid #FFFFFFCC;
+    outline-offset: 4px;
+    border-radius: 6px;
+}
+.linkDisabled{
+    display: inline-flex;
+    flex-direction: row;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.5;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: not-allowed;
 }
 .closeIcon{
     display: flex;
-    padding: 4px;
-    font-size: 24px;
-    color: #FFFFFFBD;
+    padding: 2px;
+    font-size: 16px;
+    color: #FFFFFFCC;
     cursor: pointer;
 }
 
@@ -124,20 +147,21 @@
 }
 
 .listContainerLarge {
-    display: block;
+    display: flex;
+    flex-direction: column;
     position: absolute;
-    max-height: 256px;
-    width: 100%;
-    min-width: 190px;
-    top: 50px;
-    left: 0px;
-    border-radius: 10px;
+    max-height: 280px;
+    min-width: 224px;
+    top: calc(100% + 10px);
+    right: 0px;
+    border-radius: 12px;
     background-color: #FFFFFF;
-    box-shadow: 0px 12px 30px #1973FA14;
-    overflow-y: scroll;
+    border: 1px solid #E2E8F0;
+    box-shadow: 0px 14px 32px rgba(15, 23, 42, 0.16);
+    overflow-y: auto;
     overflow-x: hidden;
     z-index: 99;
-    transition: all .25s ease;
+    padding: 4px 0;
 }
 .listContainer {
     display: block;
@@ -148,8 +172,9 @@
     left: 0px;
     border-radius: 10px;
     background-color: #FFFFFF;
+    border: 1px solid #E2E8F0;
     box-shadow: 0px 12px 30px #1973FA14;
-    overflow-y: scroll;
+    overflow-y: auto;
     overflow-x: hidden;
     z-index: 99;
     transition: all .25s ease;
@@ -164,7 +189,7 @@
     border-radius: 10px;
     background-color: #FFFFFF;
     box-shadow: 0px 12px 30px #1973FA14;
-    overflow-y: scroll;
+    overflow-y: auto;
     overflow-x: hidden;
     z-index: 99;
     transition: all .25s ease;
@@ -180,7 +205,7 @@
     border-radius: 10px;
     background-color: #FFFFFF;
     box-shadow: 0px 12px 30px #1973FA14;
-    overflow-y: scroll;
+    overflow-y: hidden;
     overflow-x: hidden;
     z-index: -1;
     transition: all .25s ease;
@@ -246,19 +271,25 @@
 
 }
 .listItemButtonMini {
-    color: #000000DE;
-    padding: 14px 16px;
+    color: #0F172A;
+    padding: 12px 16px;
     background-color: transparent;
     font-size: 14px;
+    font-weight: 500;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     justify-content: flex-start;
-    gap: 8px;
-    border-bottom: 1px solid var(--color-border-primary, #0000001F);
-
+    gap: 4px;
+    text-decoration: none;
+    white-space: nowrap;
+    border-bottom: 1px solid #F1F5F9;
+    transition: background-color 0.15s ease, color 0.15s ease;
 }
 
+.listItemButtonMini:last-child {
+    border-bottom: none;
+}
 
 .listItemButtonDescription {
     color: #00000099;
@@ -284,19 +315,12 @@
     text-align: left;
 
 }
-.listItemButtonMini:hover {
+.listItemButtonMini:hover,
+.listItemButtonMini:focus-visible {
     color: #1973FA;
-    padding: 14px 16px;
-    background-color: #1973FA14;
-    font-size: 14px;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: flex-start;
-    gap: 8px;
+    background-color: #EFF6FF;
+    outline: none;
     cursor: pointer;
-    border-bottom: 1px solid var(--color-border-primary, #0000001F);
-
 }
 
 .iconPlus {

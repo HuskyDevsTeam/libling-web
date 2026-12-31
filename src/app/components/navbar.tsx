@@ -3,15 +3,14 @@ import Link from 'next/link'
 import React, { useState } from 'react'
 import styles from './navbar.module.css'
 import Image from 'next/image'
-import { poppinsBold, poppinsMedium } from '../fonts'
+import { poppinsMedium } from '../fonts'
 import { dict } from '../utils'
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import { LanguageSelector } from './languageSelector'
 import LogoNavSVG from './icons/logoNavSVG'
 import WhatsappIcon from '@/app/img/whatsapp.png'
 import { FiLogIn } from 'react-icons/fi'
-import { FaBars, FaChevronDown } from 'react-icons/fa6'
-import InputSelectButton from './admin/inputSelectButton'
+import { FaBars } from 'react-icons/fa6'
 import LinkSelect from './admin/linkSelect'
 
 
@@ -23,15 +22,14 @@ export default function Navbar({ lang }: { lang: "es" | "en" | "fr" }) {
         {
             key:1,
             value:glosary.link_6,
-            extra:'/services?member=1'
+            extra:`/${lang}/services?member=1`
         },
         {
             key:2,
             value:glosary.link_7,
-            extra:'/services?member=2'
+            extra:`/${lang}/services?member=2`
         },
     ]
-    const router = useRouter()
     const verifyCurrentLink = (site: string) => {
         let currentLocation = pathname
         if (currentLocation.includes(site)) return true
@@ -41,13 +39,18 @@ export default function Navbar({ lang }: { lang: "es" | "en" | "fr" }) {
         <>
             <nav className={styles.navbar}>
                 <div className={styles.innernav}>
-                    <div className={styles.logoContainer} onClick={() => { router.push('/') }}>
+                    <Link
+                        href={`/${lang}`}
+                        className={styles.logoContainer}
+                        aria-label="Libling"
+                        data-testid="public-navbar-logo"
+                    >
                         <LogoNavSVG />
-                    </div>
+                    </Link>
                     <ul style={poppinsMedium.style}>
-                        <li className={verifyCurrentLink('/about') ? styles.selectedLink : undefined}><Link href={'/about'}>{glosary.link_1}</Link></li>
-                        <li className={verifyCurrentLink('/services') ? styles.selectedLink : undefined}><Link href={'/services'}>{glosary.link_3}</Link></li>
-                        <li className={verifyCurrentLink('/immo') ? styles.selectedLink : undefined}><Link href={'/immo'}>{'Libling Immo'}</Link></li>
+                        <li className={verifyCurrentLink('/about') ? styles.selectedLink : undefined}><Link href={`/${lang}/about`}>{glosary.link_1}</Link></li>
+                        <li className={verifyCurrentLink('/services') ? styles.selectedLink : undefined}><Link href={`/${lang}/services`}>{glosary.link_3}</Link></li>
+                        <li className={verifyCurrentLink('/immo') ? styles.selectedLink : undefined}><Link href={`/${lang}/immo`}>{'Libling Immo'}</Link></li>
                         <li ><LinkSelect list={affiliateList} title={glosary.link_5} lang={lang}/></li>
                         <div className={styles.separator}>
                         </div>

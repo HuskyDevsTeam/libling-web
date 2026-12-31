@@ -231,11 +231,17 @@ test('Admin: busqueda contextual en navbar, confirmacion al duplicar, papelera c
 	await search.fill(formatPropertyRef(ids.cheapId))
 	await expect(page.getByText(`Piso ${tag}`)).toBeVisible()
 
-	// Vista previa en Admin: navbar sin buscador, sin superposicion imagen/texto y sin "/" suelta en venta con frecuency='0'
+	// Vista previa en Admin: navbar sin buscador, breadcrumbs a la derecha, sin superposicion imagen/texto y sin "/" suelta en venta con frecuency='0'
 	for (const width of [1440, 1280]) {
 		await page.setViewportSize({ width, height: 900 })
 		await page.goto(`/es/admin/properties/${ids.expensiveId}`)
 		await expect(page.getByTestId('admin-navbar-search')).toHaveCount(0)
+		const crumbs = page.getByTestId('admin-property-breadcrumbs')
+		await expect(crumbs).toBeVisible()
+		await expect(crumbs).toContainText('Inicio')
+		await expect(crumbs).toContainText('Inmuebles')
+		await expect(crumbs).toContainText(formatPropertyRef(ids.expensiveId))
+		await expect(page.getByText('© Libling 2027')).toBeVisible()
 		const priceText = (await page.getByTestId('admin-property-price').textContent())?.trim() || ''
 		expect(priceText).toContain('1.250.000')
 		expect(priceText).not.toContain('/')
@@ -247,6 +253,26 @@ test('Admin: busqueda contextual en navbar, confirmacion al duplicar, papelera c
 		expect(boxes).not.toBeNull()
 		expect(boxes!.galleryRight).toBeLessThanOrEqual(boxes!.summaryLeft + 1)
 	}
+
+	// Sitio publico: logo de Immo lleva a /es/immo, dropdown de Afiliacion cierra limpio y abre modal, copyright 2027
+	await page.setViewportSize({ width: 1440, height: 900 })
+	await page.goto('/es/immo')
+	await expect(page.getByTestId('immo-navbar-logo')).toHaveAttribute('href', '/es/immo')
+	await expect(page.getByTestId('immo-navbar-relocation')).toHaveAttribute('href', '/es')
+	await expect(page.getByText(/© Libling 2027/)).toBeVisible()
+
+	await page.goto('/es')
+	await expect(page.getByText(/© Libling 2027/)).toBeVisible()
+	await page.getByTestId('navbar-affiliate-trigger').click()
+	await expect(page.getByTestId('navbar-affiliate-menu')).toBeVisible()
+	await page.getByTestId('navbar-affiliate-option-1').click()
+	await page.waitForURL(/\/es\/services\?member=1/)
+	await expect(page.getByTestId('navbar-affiliate-menu')).toHaveCount(0)
+
+	// Usuarios: tabla sin rayas blancas en fila resumen (border-spacing: 0px)
+	await page.goto('/es/admin/users')
+	const usersSpacing = await page.locator('table').first().evaluate((el) => getComputedStyle(el).borderSpacing)
+	expect(usersSpacing).toMatch(/^0px(\s+0px)?$/)
 
 	await page.setViewportSize({ width: 1440, height: 900 })
 	await page.goto('/es/admin/properties')

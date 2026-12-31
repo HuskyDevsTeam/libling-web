@@ -26,8 +26,9 @@ export function useAuthFetch() {
             if (redirectRoute) router.push(redirectRoute)
             else return data
         } catch (error: any) {
-            console.error(error.response.data.message)
-            throw new Error(error.response.data.message)
+            const msg = error?.response?.data?.message || error?.message || 'Request failed'
+            console.error(msg)
+            throw new Error(msg)
         }
     }
 

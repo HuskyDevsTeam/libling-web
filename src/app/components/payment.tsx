@@ -272,6 +272,7 @@ export const Payment: React.FC<IPayment> = ({ open = false, lang, closeModal, pl
     });
     const handleSubmit_1 = async (values: IValues1, { setSubmitting }: FormikHelpers<IValues1>) => {
         setBusy(true)
+        let redirecting = false
         const formData = values
         try {
             store?.setForm_1(formData)
@@ -301,22 +302,24 @@ export const Payment: React.FC<IPayment> = ({ open = false, lang, closeModal, pl
             }
             const response = await paymentInitialization({ affiliateId, plan: planSelected?.id ?? 1, period: Number(store?.frecuency) || 1, returnUrl: window.location.origin + window.location.pathname, lang })
             if(response.status === 200 && response.redirectUrl){
+                redirecting = true
                 window.location.href = response.redirectUrl
             }else{
                 throw new Error('Failed comunication with Saferpay')
             }
         } catch (e) {
             console.error(e)
-            setSubmitting(false)
             toast.error(<CustomToast type='error' title='Error' content={glosaryAuth.error_default} />, { theme: 'colored', icon: false, style: { backgroundColor: '#FF4444', maxWidth: 450, padding: 24, borderRadius: 10 } })
         } finally {
-            setSubmitting(false)
-            setBusy(false)
-
+            if (!redirecting) {
+                setSubmitting(false)
+                setBusy(false)
+            }
         }
     }
     const handleSubmit_2 = async (values: IValues2, { setSubmitting }: FormikHelpers<IValues2>) => {
         setBusy(true)
+        let redirecting = false
         const formData = values
         try {
             store?.setForm_1(formData)
@@ -334,20 +337,38 @@ export const Payment: React.FC<IPayment> = ({ open = false, lang, closeModal, pl
             }
             const response = await paymentInitialization({ affiliateId, plan: planSelected?.id ?? 1, period: Number(store?.frecuency) || 1, returnUrl: window.location.origin + window.location.pathname, lang })
             if(response.status === 200 && response.redirectUrl){
+                redirecting = true
                 window.location.href = response.redirectUrl
             }else{
                 throw new Error('Failed comunication with Saferpay')
             }
         } catch (e) {
             console.error(e)
-            setSubmitting(false)
             toast.error(<CustomToast type='error' title='Error' content={glosaryAuth.error_default} />, { theme: 'colored', icon: false, style: { backgroundColor: '#FF4444', maxWidth: 450, padding: 24, borderRadius: 10 } })
         } finally {
-            setSubmitting(false)
-            setBusy(false)
-
+            if (!redirecting) {
+                setSubmitting(false)
+                setBusy(false)
+            }
         }
     }
+    const processingCopy = lang === 'fr'
+        ? {
+            title: 'Traitement de votre adhésion...',
+            subtitle: 'Connexion à la passerelle de paiement sécurisée, veuillez patienter.',
+            countriesLoading: 'Chargement des pays...',
+        }
+        : lang === 'en'
+        ? {
+            title: 'Processing your membership...',
+            subtitle: 'Connecting to the secure payment gateway, please wait.',
+            countriesLoading: 'Loading countries...',
+        }
+        : {
+            title: 'Procesando tu afiliación...',
+            subtitle: 'Conectando con la pasarela de pago segura, por favor espera.',
+            countriesLoading: 'Cargando países...',
+        }
     useEffect(() => {
         formRef_1.current?.handleReset()
         formRef_2.current?.handleReset()
@@ -368,6 +389,15 @@ export const Payment: React.FC<IPayment> = ({ open = false, lang, closeModal, pl
                     overlay: { backgroundColor: '#00000052', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 4 },
                     content: { backgroundColor: '#FFFFFF', padding: 0, borderRadius: 8, boxShadow: '0px 12px 30px 0px #1973FA14', width: width < 800 ? '100vw' : 1000 , position: 'relative', display: 'flex', flexDirection: width < 800 ? 'column-reverse' : 'row', gap: 0, color: '#000000DE', inset: 0, zIndex: 5,height: width < 800 ? '100vh' : undefined , }
                 }}>
+                    {submitting && (
+                        <div className={styles.processingOverlay} role="status" aria-live="polite" data-testid="affiliate-processing-overlay">
+                            <div className={styles.processingCard}>
+                                <span className={styles.processingSpinner} aria-hidden="true" />
+                                <p className={styles.processingTitle} style={poppinsSemiBold.style}>{processingCopy.title}</p>
+                                <p className={styles.processingSubtitle}>{processingCopy.subtitle}</p>
+                            </div>
+                        </div>
+                    )}
                     <div className={styles.wizardContainer}>
                         <div className={styles.stepContainer}>
                             {
@@ -410,7 +440,7 @@ export const Payment: React.FC<IPayment> = ({ open = false, lang, closeModal, pl
                                                     </div>
                                                     <InputText label={glosary.inputLabel_3} placeholder={glosary.inputPlaceholder_3} error={errors.email} touched={touched.email} value={values.email} onChange={handleChange('email')}
                                                     />
-                                                    <InputSelect label={glosary.inputLabel_4} placeholder={glosary.inputPlaceholder_4} list={countries} onChange={handleCountry_1} error={errors.country} touched={touched.country} initialValue={values.country} />
+                                                    <InputSelect label={glosary.inputLabel_4} placeholder={countries.length === 0 ? processingCopy.countriesLoading : glosary.inputPlaceholder_4} list={countries} onChange={handleCountry_1} error={errors.country} touched={touched.country} initialValue={values.country} />
                                                     
                                                 </div>
                                                 <div className={styles.form}>
@@ -533,7 +563,7 @@ export const Payment: React.FC<IPayment> = ({ open = false, lang, closeModal, pl
                                 page === 1
                                 &&
                                 <>
-                                    <Button title={glosary.buttonAction_1} onClick={closeModal} Icon={FaChevronLeft} type='outline' />
+                                    <Button title={glosary.buttonAction_1} onClick={closeModal} Icon={FaChevronLeft} type='outline' disabled={submitting} />
                                     <Button title={glosary.buttonAction_2} grow={true} onClick={onSubmit1} loading={submitting} />
                                 </>
 
@@ -543,7 +573,7 @@ export const Payment: React.FC<IPayment> = ({ open = false, lang, closeModal, pl
                                 page === 2
                                 &&
                                 <>
-                                    <Button title={glosary.buttonAction_1} onClick={closeModal} Icon={FaChevronLeft} type='outline' />
+                                    <Button title={glosary.buttonAction_1} onClick={closeModal} Icon={FaChevronLeft} type='outline' disabled={submitting} />
                                     <Button title={glosary.buttonAction_2} grow={true} loading={submitting} onClick={onSubmit2} />
                                 </>
                             }

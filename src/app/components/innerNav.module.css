@@ -1,47 +1,121 @@
-.navigationBar{
-    height: 56px;
+.navigationBar {
+    min-height: 56px;
     width: 100%;
     background-color: #fff;
     box-shadow: 0px 2px 4px #0000001A;
-    
 }
-.navigationBarAdmin{
-    height: 56px;
+
+.navigationBarAdmin {
+    min-height: 60px;
     width: 100%;
     background-color: #fff;
-    box-shadow: 0px 2px 4px #1973FA14;
-    
+    box-shadow: 0px 8px 10px #1973FA14;
 }
-.innerNavigationBar{
-    height: 56px;
-    width: 1160px;
+
+.innerNavigationBar {
+    min-height: 56px;
+    max-width: 1160px;
+    width: 100%;
     margin: auto;
+    padding: 0 16px;
     display: flex;
     flex-direction: row;
     align-items: center;
-
+    justify-content: space-between;
+    gap: 12px;
 }
-.navigationBarItem{
+
+.innerNavigationBarAdmin {
+    min-height: 60px;
+    width: 100%;
+    padding: 0 24px;
     display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.navigationBarItem {
+    display: inline-flex;
     flex-direction: row;
     align-items: center;
     gap: 4px;
     font-size: 14px;
     color: #FB8601;
     cursor: pointer;
-    padding: 15px 0px;
+    padding: 12px 0;
+    border: none;
+    background: transparent;
+    font-family: inherit;
 }
-.navigationBarItemAdmin{
-    display: flex;
+
+.navigationBarItemAdmin {
+    display: inline-flex;
     flex-direction: row;
     align-items: center;
     gap: 4px;
-    font-size: 14px;
+    font-size: 15px;
     color: #000000DE;
     cursor: pointer;
-    padding: 15px 0px;
+    padding: 12px 0;
+    border: none;
+    background: transparent;
+    font-family: inherit;
+    transition: color 0.15s ease;
 }
-.navigationBarIcon{
-    font-size: 26px;
-    padding: 4px;
+
+.navigationBarItemAdmin:hover {
+    color: #1973FA;
+}
+
+.navigationBarItem:focus-visible,
+.navigationBarItemAdmin:focus-visible,
+.breadcrumbLink:focus-visible {
+    outline: 2px solid #1973FA;
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+.navigationBarIcon {
+    font-size: 24px;
+    padding: 2px;
+    flex-shrink: 0;
+}
+
+.breadcrumbs {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 14px;
+}
+
+.breadcrumbLink {
+    color: #000000DE;
+    text-decoration: underline;
+    white-space: nowrap;
+}
+
+.breadcrumbLink:hover {
+    color: #1973FA;
+}
+
+.breadcrumbSep,
+.breadcrumbCurrent {
+    color: #00000099;
+    white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+    .innerNavigationBarAdmin {
+        padding: 4px 16px;
+    }
+
+    .breadcrumbs {
+        font-size: 13px;
+        gap: 6px;
+    }
 }

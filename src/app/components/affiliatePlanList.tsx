@@ -8,13 +8,76 @@ import dynamic from 'next/dynamic'
 import ReactModal from 'react-modal'
 import useStore from '../hooks/useStore'
 import { useAffiliateStore } from '../hooks/useAffiliateStore'
-import { useSearchParams } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { toast } from 'react-toastify';
 import CustomToast from './toast';
 import { paymentAssert, verifyPayStatus } from '@/services'
 
-// El formulario de pago (y su validacion) solo se descarga cuando el visitante elige un plan
-const Payment = dynamic(() => import('./payment').then((m) => m.Payment), { ssr: false })
+const LOADING_COPY = {
+    es: { form: 'Cargando formulario de afiliación...', verify: 'Verificando tu pago con la pasarela...' },
+    en: { form: 'Loading membership form...', verify: 'Verifying your payment...' },
+    fr: { form: "Chargement du formulaire d'adhésion...", verify: 'Vérification de votre paiement...' },
+} as const
+
+function ModalLoadingFallback() {
+    const pathname = usePathname()
+    const lang: 'es' | 'en' | 'fr' = pathname?.startsWith('/fr') ? 'fr' : pathname?.startsWith('/en') ? 'en' : 'es'
+    return (
+        <div
+            role="status"
+            aria-live="polite"
+            data-testid="affiliate-modal-loader"
+            style={{
+                position: 'fixed',
+                inset: 0,
+                backgroundColor: 'rgba(15, 23, 42, 0.42)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                zIndex: 50,
+                padding: '16px',
+            }}
+        >
+            <div
+                style={{
+                    backgroundColor: '#FFFFFF',
+                    borderRadius: '14px',
+                    padding: '28px 32px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: '14px',
+                    boxShadow: '0 20px 50px rgba(15, 23, 42, 0.22)',
+                    maxWidth: '340px',
+                    width: '100%',
+                    textAlign: 'center',
+                }}
+            >
+                <span
+                    style={{
+                        width: '38px',
+                        height: '38px',
+                        borderRadius: '50%',
+                        border: '4px solid #1973FA26',
+                        borderTopColor: '#1973FA',
+                        animation: 'liblingAffSpin 0.8s linear infinite',
+                    }}
+                    aria-hidden="true"
+                />
+                <span style={{ fontSize: '14px', fontWeight: 500, color: '#0F172A' }}>
+                    {LOADING_COPY[lang].form}
+                </span>
+            </div>
+            <style>{`@keyframes liblingAffSpin { to { transform: rotate(360deg); } }`}</style>
+        </div>
+    )
+}
+
+// El formulario de pago (y su validacion) se descarga al abrir, mostrando un loader claro mientras carga
+const Payment = dynamic(() => import('./payment').then((m) => m.Payment), {
+    ssr: false,
+    loading: () => <ModalLoadingFallback />,
+})
 
 interface IAffiliatePlanList{
     lang: "es" | "en" | "fr"
@@ -26,8 +89,12 @@ const AffiliatePlanList:React.FC<IAffiliatePlanList> = ({lang}) => {
     const glosary = dict[lang]?.services
     const [ open, setOpen ] = useState(false);
     const [initialForm, setInitialForm] = useState(1)
-    const [isVerifying, setIsVerifying] = useState(false)
+    const [verifiedPayQuery, setVerifiedPayQuery] = useState<string | null>(null)
     const query = useSearchParams()
+    const router = useRouter()
+    const pathname = usePathname()
+    const payQuery = query.get('pay')
+    const isVerifying = Boolean(payQuery && parseInt(payQuery, 10) > 0 && verifiedPayQuery !== payQuery)
     const affiliateList = [
         {
             id:1,
@@ -135,8 +202,8 @@ const AffiliatePlanList:React.FC<IAffiliatePlanList> = ({lang}) => {
     ]
     
     //states
-    const [frecuency, setFrecuency] = useState<string | number>(1)
-    const [plan, setPlan] = useState<string | number>(1)
+    const [frecuency] = useState<string | number>(1)
+    const [plan] = useState<string | number>(1)
     const store = useStore(useAffiliateStore, (state) => state)
 
     //functions
@@ -149,10 +216,15 @@ const AffiliatePlanList:React.FC<IAffiliatePlanList> = ({lang}) => {
         setInitialForm(1)
         setOpen(true)
     }
+    const handleCloseModal = () => {
+        setOpen(false)
+        if (query.get('member') && pathname) {
+            router.replace(pathname, { scroll: false })
+        }
+    }
     const handlePayVerification = async (isWaitingVerify: number | null)=>{
         if(isWaitingVerify){
             toast.warning(<CustomToast type='warning' title={glosary.infoMessageTitle} content={glosary.infoMessageContent} />, { theme: 'colored', icon: false, style: { backgroundColor: '#FFBB33', maxWidth: 450, padding: 24, borderRadius: 10 } })
-            setIsVerifying(true)
             const verifyResponse = await paymentAssert(isWaitingVerify, lang)
             if(verifyResponse.status === 200 && !!verifyResponse.affiliate){
                 toast.success(<CustomToast type='success' title={glosary.successMessageTitle} content={glosary.successMessageContent} />, { theme: 'colored', icon: false, style: { backgroundColor: '#00C851', maxWidth: 450, padding: 24, borderRadius: 10 } })
@@ -166,11 +238,16 @@ const AffiliatePlanList:React.FC<IAffiliatePlanList> = ({lang}) => {
     }
 
     // Pagos: al volver de Saferpay (?pay=ID) se confirma el pago en el servidor
-    const payQuery = query.get('pay')
     useEffect(()=>{
-        if(payQuery && (parseInt(payQuery || '0') > 0) && isVerifying === false){
-            verifyPayStatus(payQuery).then(handlePayVerification)
-        }
+        if (!payQuery || parseInt(payQuery, 10) <= 0 || verifiedPayQuery === payQuery) return
+        let cancelled = false
+        verifyPayStatus(payQuery)
+            .then((id) => handlePayVerification(id))
+            .catch(() => {})
+            .finally(() => {
+                if (!cancelled) setVerifiedPayQuery(payQuery)
+            })
+        return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- solo debe reaccionar al cambio del parametro de la URL
     }, [payQuery])
     // Alta de miembro (?member=1|2): abre el formulario. Se resuelve al cambiar la URL, durante el render.
@@ -196,7 +273,66 @@ const AffiliatePlanList:React.FC<IAffiliatePlanList> = ({lang}) => {
                 </div>
             </div>
         </div>
-        <Payment open={open} closeModal={()=>{setOpen(false)}} lang={lang} plan={plan} frecuency={frecuency} changeFrecuency={handleFrecuency} initialForm={initialForm}/>
+        {isVerifying && (
+            <div
+                role="status"
+                aria-live="polite"
+                data-testid="affiliate-verify-loader"
+                style={{
+                    position: 'fixed',
+                    inset: 0,
+                    backgroundColor: 'rgba(15, 23, 42, 0.48)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    zIndex: 60,
+                    padding: '16px',
+                }}
+            >
+                <div
+                    style={{
+                        backgroundColor: '#FFFFFF',
+                        borderRadius: '14px',
+                        padding: '28px 32px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        gap: '14px',
+                        boxShadow: '0 20px 50px rgba(15, 23, 42, 0.25)',
+                        maxWidth: '360px',
+                        width: '100%',
+                        textAlign: 'center',
+                    }}
+                >
+                    <span
+                        style={{
+                            width: '40px',
+                            height: '40px',
+                            borderRadius: '50%',
+                            border: '4px solid #1973FA26',
+                            borderTopColor: '#1973FA',
+                            animation: 'liblingAffSpin 0.8s linear infinite',
+                        }}
+                        aria-hidden="true"
+                    />
+                    <span style={{ fontSize: '14px', fontWeight: 500, color: '#0F172A' }}>
+                        {LOADING_COPY[lang].verify}
+                    </span>
+                </div>
+                <style>{`@keyframes liblingAffSpin { to { transform: rotate(360deg); } }`}</style>
+            </div>
+        )}
+        {open && (
+            <Payment
+                open={open}
+                closeModal={handleCloseModal}
+                lang={lang}
+                plan={plan}
+                frecuency={frecuency}
+                changeFrecuency={handleFrecuency}
+                initialForm={initialForm}
+            />
+        )}
     </>
     )
 }

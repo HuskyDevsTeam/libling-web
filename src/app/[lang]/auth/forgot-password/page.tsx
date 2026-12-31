@@ -10,7 +10,6 @@ import styles from './page.module.css'
 import { Button } from '@/app/components/admin/button';
 import LogoSVG from '@/app/components/icons/logoSVG';
 import { poppinsMedium, poppinsRegular } from '@/app/fonts';
-import { InputPassword } from '@/app/components/admin/inputPassword';
 import { useRouter } from 'next/navigation';
 import { FiMail } from 'react-icons/fi';
 import { useAuthFetch } from '@/hooks/useFetch';
@@ -32,12 +31,10 @@ const ForgotPassword = (props: { params: Promise<{ lang: "es" | "en" | "fr" }> }
         email: Yup.string().email(glosary.email_send_validation).required(glosary.email_send_required),
     });
     const handleSubmit = async (values: IValues, { setSubmitting }: FormikHelpers<IValues>) => {
-        const formData = values
         try {
-
-            const response = await authFetch({
+            await authFetch({
                 endpoint: 'forgot-password',
-                formData
+                formData: { email: values.email.trim(), lang }
             })
             setSuccess(true)
         } catch (e) {

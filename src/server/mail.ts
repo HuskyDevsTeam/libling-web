@@ -11,10 +11,12 @@ function getTransporter() {
 	if (transporter) return transporter
 	const { SMTP_SERVER: host, MAIL_USER: user, MAIL_PWD: pass } = process.env
 	if (!host || !user || !pass) throw new Error("SMTP no esta configurado")
+	const port = Number(process.env.SMTP_PORT) || 465
+	const secure = process.env.SMTP_SECURE ? process.env.SMTP_SECURE === "true" : port === 465
 	transporter = nodemailer.createTransport({
 		host,
-		port: 465,
-		secure: true,
+		port,
+		secure,
 		auth: { user, pass },
 		connectionTimeout: 10_000,
 		greetingTimeout: 10_000,
@@ -59,17 +61,20 @@ export interface MailOptions {
 	to: string
 	subject: string
 	html: string
+	text?: string
 	from?: string
 	replyTo?: string
 }
 
-export async function deliver({ to, subject, html, from = MAILBOXES.noReply, replyTo }: MailOptions) {
+export async function deliver({ to, subject, html, text, from, replyTo }: MailOptions) {
+	const resolvedFrom = from || process.env.MAIL_FROM || MAILBOXES.noReply
 	// Solo se registra el resultado, nunca destinatarios ni contenido
 	const info = await getTransporter().sendMail({
-		from: cleanHeader(from),
+		from: cleanHeader(resolvedFrom),
 		to: cleanHeader(to),
 		subject: cleanSubject(subject),
 		html,
+		...(text ? { text } : {}),
 		...(replyTo ? { replyTo: cleanHeader(replyTo) } : {}),
 	})
 	return { messageId: info.messageId as string }

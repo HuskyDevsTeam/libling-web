@@ -136,7 +136,7 @@ export default function Footer({ lang }: { lang: "es" | "en" | "fr" }) {
         <div className={styles.ribbon}>
             <div className={styles.bottomRibbon}>
                 <div className={styles.ribbonHalf}>
-                    <span className={styles.ribbonText}>{`© Libling 2024 | ${glosary.rights}.`}</span>
+                    <span className={styles.ribbonText}>{`© Libling 2027 | ${glosary.rights}.`}</span>
                 </div>
                 <div className={styles.ribbonHalf}>
                     <button type="button" onClick={openCookieSettings} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', font: 'inherit' }}>

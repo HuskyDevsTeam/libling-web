@@ -134,7 +134,7 @@ export const Body = ({
                 <main className={styles.main}>
                     {children}
                     <div className={styles.footerBar}>
-                        © Libling 2024
+                        © Libling 2027
                     </div>
                 </main>
             </div>

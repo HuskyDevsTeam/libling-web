@@ -3,10 +3,12 @@ import { PrismaClient } from '@prisma/client'
 import bcrypt from 'bcryptjs'
 import { NextRequest } from 'next/server'
 
-const sent = vi.hoisted(() => [] as { to: string; message: string }[])
+const sent = vi.hoisted(() => [] as { to: string; subject?: string; message: string; text?: string }[])
 vi.mock('@/server/mail', async (orig) => ({
 	...(await orig<object>()),
-	deliver: async ({ to, html }: { to: string; html: string }) => { sent.push({ to, message: html }) },
+	deliver: async ({ to, subject, html, text }: { to: string; subject: string; html: string; text?: string }) => {
+		sent.push({ to, subject, message: html, text })
+	},
 }))
 
 import { POST as forgot } from '@/app/api/auth/forgot-password/route'
@@ -41,16 +43,35 @@ describe.skipIf(!hasDb)('restablecer contraseña', () => {
 		await prisma.$disconnect()
 	})
 
-	it('forgot-password responde igual exista o no la cuenta y nunca devuelve el token', async () => {
-		const known = await forgot(req('forgot-password', { email }))
-		const unknown = await forgot(req('forgot-password', { email: `nadie-${tag}@test.local` }))
-		expect(known.status).toBe(200)
-		expect(unknown.status).toBe(200)
-		const [a, b] = [await known.json(), await unknown.json()]
-		expect(a).toEqual(b)
-		expect(JSON.stringify(a)).not.toMatch(/[A-Za-z0-9_-]{43}/)
-		await vi.waitFor(() => expect(sent.filter((m) => m.to === email)).toHaveLength(1))
-		expect(sent.some((m) => m.to.startsWith('nadie-'))).toBe(false)
+	it('forgot-password responde igual exista o no la cuenta, espera el envio SMTP, usa host publico y nunca devuelve el token', async () => {
+		const prevAppUrl = process.env.APP_URL
+		const prevNextAuth = process.env.NEXTAUTH_URL
+		const prevAuthUrl = process.env.AUTH_URL
+		delete process.env.APP_URL
+		delete process.env.NEXTAUTH_URL
+		delete process.env.AUTH_URL
+		try {
+			const known = await forgot(
+				req('forgot-password', { email, lang: 'es' }, { 'x-forwarded-host': 'libling-stage.huskydevs.com', 'x-forwarded-proto': 'https' })
+			)
+			const unknown = await forgot(req('forgot-password', { email: `nadie-${tag}@test.local`, lang: 'es' }))
+			expect(known.status).toBe(200)
+			expect(unknown.status).toBe(200)
+			const [a, b] = [await known.json(), await unknown.json()]
+			expect(a).toEqual(b)
+			expect(JSON.stringify(a)).not.toMatch(/[A-Za-z0-9_-]{43}/)
+			// Al esperar deliver(), el correo ya debe estar entregado inmediatamente al volver la respuesta
+			const delivered = sent.filter((m) => m.to === email)
+			expect(delivered).toHaveLength(1)
+			expect(delivered[0].message).toContain('https://libling-stage.huskydevs.com/es/auth/change-password?token=')
+			expect(delivered[0].text).toContain('https://libling-stage.huskydevs.com/es/auth/change-password?token=')
+			expect(delivered[0].message).not.toContain('localhost:3000')
+			expect(sent.some((m) => m.to.startsWith('nadie-'))).toBe(false)
+		} finally {
+			if (prevAppUrl !== undefined) process.env.APP_URL = prevAppUrl
+			if (prevNextAuth !== undefined) process.env.NEXTAUTH_URL = prevNextAuth
+			if (prevAuthUrl !== undefined) process.env.AUTH_URL = prevAuthUrl
+		}
 	})
 
 	it('en base de datos solo hay el hash del token, nunca el token', async () => {

@@ -1,10 +1,9 @@
 'use client'
 import Link from 'next/link'
-import React, { useState } from 'react'
+import React from 'react'
 import styles from './navbar.module.css'
 import { poppinsMedium } from '../fonts'
 import { dict } from '../utils'
-import { usePathname, useRouter } from 'next/navigation'
 import { LanguageSelector } from './languageSelector'
 import LogoNavSVG from './icons/logoNavSVG'
 import WhatsappIcon from '@/app/img/whatsapp.png'
@@ -17,19 +16,17 @@ import { FiLogIn } from 'react-icons/fi'
 
 export default function NavbarImmo({ lang, country }: ICountry & ILang) {
     const glosary = dict[lang]?.navbar
-    const pathname = usePathname()
-    const router = useRouter()
-    const verifyCurrentLink = (site: string) => {
-        let currentLocation = pathname
-        if (currentLocation.includes(site)) return true
-        return false
-    }
     return (
         <nav className={styles.navbarImmo}>
             <div className={styles.innernav}>
-                <div className={styles.logoContainer} onClick={() => { router.push('/') }}>
+                <Link
+                    href={`/${lang}/immo`}
+                    className={styles.logoContainer}
+                    aria-label="Libling Immo"
+                    data-testid="immo-navbar-logo"
+                >
                     <LogoNavSVG />
-                </div>
+                </Link>
                 <div className={styles.hiddenNav}>
 
                     <a href="#contact">
@@ -43,7 +40,7 @@ export default function NavbarImmo({ lang, country }: ICountry & ILang) {
                 </div>
                 <ul style={poppinsMedium.style}>
                     <CountrySelector country={country} lang={lang} />
-                    <li className={verifyCurrentLink('/') ? styles.selectedLink : undefined}><Link href={'/'}>{'Libling relocation'}</Link></li>
+                    <li><Link href={`/${lang}`} data-testid="immo-navbar-relocation">{'Libling relocation'}</Link></li>
                     <div className={styles.separator}>
                     </div>
                     <LanguageSelector lang={lang} />
@@ -57,8 +54,7 @@ export default function NavbarImmo({ lang, country }: ICountry & ILang) {
                         </a>
                     </li>
                     <li>
-                        <Link href={'/auth/login'} style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-
+                        <Link href={`/${lang}/auth/login`} style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }} aria-label={dict[lang]?.auth?.login_button || 'Login'}>
                             <FiLogIn className={styles.icon} />
                         </Link>
                     </li>
