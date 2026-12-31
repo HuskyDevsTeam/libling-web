@@ -123,7 +123,7 @@ const StepOne: React.FC<IStepOne> = ({ params: { lang }, onNext }) => {
                 >
                     {({ isSubmitting, values, handleChange, errors, touched }) => (
                         <Form className={styles.cardContent}>
-                            <div className={styles.inputRow}>
+                            <div className={styles.stepOneRow}>
                                 <div className={styles.stepOneInputLeft}>
                                     <InputTextSelect label={glosary.formLabelPropertyType} placeholder={glosary.formPlaceholderSelectText} list={list} lang={lang} onChange={handlePropertyType} onAdd={handleAddPropertyType} error={errors.propertyType} touched={touched.propertyType} initialValue={values.propertyType} />
                                 </div>
@@ -153,7 +153,7 @@ const StepOne: React.FC<IStepOne> = ({ params: { lang }, onNext }) => {
                                                 formRef.current?.setFieldValue('latitude', e.viewState.latitude)
 
                                             }}
-                                            style={{ width: '100%', maxWidth: 600, height: 400, borderRadius: 10 }}
+                                            style={{ width: '100%', height: 400, borderRadius: 10 }}
                                             mapStyle={mapStyle}
                                         >
                                             <Marker draggable={true} latitude={values.latitude} longitude={values.longitude} onDragEnd={(e) => {
@@ -165,7 +165,7 @@ const StepOne: React.FC<IStepOne> = ({ params: { lang }, onNext }) => {
                                             </Marker>
                                         </Map>
                                         :
-                                        <div style={{ width: '100%', maxWidth: 600, height: 400, display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                                        <div style={{ width: '100%', height: 400, display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
                                             <Loader color='#000' />
                                         </div>
                                 }

@@ -110,7 +110,7 @@ const StepTwo: React.FC<IStepTwo> = ({ params: { lang }, onNext, onBack }) => {
                 >
                     {({ values, handleChange, errors, touched }) => (
                         <Form className={styles.cardContent}>
-                            <div className={styles.inputRow}>
+                            <div className={styles.inputRowGrid}>
                                 <div className={styles.inputRowHalf}>
                                     <InputText label={glosary.formLabelArea} placeholder={glosary.formPlaceholderText} Icon={AreaIcon} error={errors.area} touched={touched.area} value={values.area} onChange={handleChange('area')} />
                                 </div>
@@ -118,7 +118,7 @@ const StepTwo: React.FC<IStepTwo> = ({ params: { lang }, onNext, onBack }) => {
                                     <InputText label={glosary.formLabelBedrooms} description={glosary.formLabelOptional} placeholder={glosary.formPlaceholderText} error={errors.bedrooms} touched={touched.bedrooms} value={values.bedrooms} onChange={handleChange('bedrooms')} />
                                 </div>
                             </div>
-                            <div className={styles.inputRow}>
+                            <div className={styles.inputRowGrid}>
                                 <div className={styles.inputRowHalf}>
                                     <InputText label={glosary.formLabelBathrooms} description={glosary.formLabelOptional} placeholder={glosary.formPlaceholderText} error={errors.bathrooms} touched={touched.bathrooms} value={values.bathrooms} onChange={handleChange('bathrooms')} />
                                 </div>
@@ -126,7 +126,7 @@ const StepTwo: React.FC<IStepTwo> = ({ params: { lang }, onNext, onBack }) => {
                                     <InputSelect label={glosary.formLabelHeatingType} description={glosary.formLabelOptional} placeholder={glosary.formPlaceholderSelect} list={mecanismosCalefaccion} onChange={handleHeatingType} error={errors.heatingType} touched={touched.heatingType} initialValue={values.heatingType} lang={lang} />
                                 </div>
                             </div>
-                            <div className={styles.inputRow}>
+                            <div className={styles.inputRowGrid}>
                                 <div className={styles.inputRowHalf}>
                                     <InputSelect label={glosary.formLabelHeatingMedium} description={glosary.formLabelOptional} placeholder={glosary.formPlaceholderSelect} list={mediosCalefaccion} onChange={handleHeatingMedium} error={errors.heatingMedium} touched={touched.heatingMedium} initialValue={values.heatingMedium} lang={lang} />
                                 </div>
@@ -134,7 +134,7 @@ const StepTwo: React.FC<IStepTwo> = ({ params: { lang }, onNext, onBack }) => {
                                     <InputSelect label={glosary.formLabelHeatingEnergy} description={glosary.formLabelOptional} placeholder={glosary.formPlaceholderSelect} list={combustiblesCalefaccion} onChange={handleHeatingEnergy} error={errors.heatingEnergy} touched={touched.heatingEnergy} initialValue={values.heatingEnergy} lang={lang} />
                                 </div>
                             </div>
-                            <div className={styles.inputRow}>
+                            <div className={styles.inputRowGrid}>
                                 <div className={styles.inputRowHalf}>
                                     <InputRadio label={glosary.formLabelFurnished} option_1={glosary.formOptionYes} option_2={glosary.formOptionNo} initialValue={!!values.furnished} onChange={handleFurnishedChange} />
                                 </div>
@@ -143,7 +143,7 @@ const StepTwo: React.FC<IStepTwo> = ({ params: { lang }, onNext, onBack }) => {
                                 </div>
 
                             </div>
-                            <div className={styles.inputRow}>
+                            <div className={styles.inputRowGrid}>
                                 <div className={styles.inputRowHalf}>
                                     <InputText label={glosary.formLabelParking} description={glosary.formLabelOptional} placeholder={glosary.formPlaceholderText} error={errors.parking} touched={touched.parking} value={values.parking} onChange={handleChange('parking')} />
                                 </div>

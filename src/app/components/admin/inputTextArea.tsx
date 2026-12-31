@@ -24,7 +24,7 @@ export const InputTextArea: React.FC<ITextInput> = ({ name, error, touched, labe
         }
     }
     return (
-        <div className={styles.formControl}>
+        <div className={styles.formControl} data-form-control="">
             {
                 !!label
                 &&
@@ -36,11 +36,11 @@ export const InputTextArea: React.FC<ITextInput> = ({ name, error, touched, labe
                     }
                 </label>
             }
-            <div className={styles.inputContainer}>
+            <div className={styles.inputContainer} data-input-container="">
                 <textarea id={`${name}Input`} name={name} ref={inputRef} value={value} placeholder={placeholder} style={poppinsRegular.style} onFocus={handleFocus} onBlur={handleBlur} onChange={handleChange} className={(error && touched) ? styles.inputError : focused ? styles.inputFocus : styles.input} rows={4} />
             </div>
             {
-                !!(error && touched) && <span className={styles.errorMessage} style={poppinsRegular.style}>{error}</span>
+                !!(error && touched) && <span className={styles.errorMessage} data-error-message="" style={poppinsRegular.style}>{error}</span>
             }
         </div>
     )

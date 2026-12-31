@@ -56,22 +56,27 @@
     outline: none;
     border: none;
     cursor: pointer;
+    white-space: nowrap;
 }
 
 .card {
     background-color: #fff;
     box-shadow: 0px 2px 4px #1973FA1A;
     border-radius: 10px;
+    width: 100%;
+    max-width: 960px;
     min-width: 0;
-
 }
 
 .textIcon {
     position: absolute;
-    top: 12.5px;
+    top: 50%;
+    transform: translateY(-50%);
     left: 16px;
     font-size: 14px;
+    line-height: 1;
     color: #00000060;
+    pointer-events: none;
 }
 
 .cardBody {
@@ -152,19 +157,112 @@
     flex-grow: 1;
     justify-content: space-between;
     gap: 24px;
+    width: 100%;
+}
+
+.stepOneRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto;
+    column-gap: 24px;
+    row-gap: 0;
+    width: 100%;
 }
 
 .stepOneInputLeft {
-    flex-grow: 1;
-}
-
-.inputRowHalf {
-
-    width: 50%;
+    display: grid;
+    grid-row: 1 / -1;
+    /* Fallback for browsers without subgrid */
+    grid-template-rows: auto auto auto;
+    grid-template-rows: subgrid;
+    min-width: 0;
 }
 
 .stepOneInputRight {
-    padding-top: 29px;
+    grid-row: 2;
+    align-self: stretch;
+    display: flex;
+    align-items: stretch;
+}
+
+.stepOneInputRight > div {
+    display: flex;
+    align-items: stretch;
+    height: 100%;
+}
+
+.stepOneInputRight > div > div {
+    height: 100%;
+    align-self: stretch;
+}
+
+.inputRowGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto auto;
+    column-gap: 24px;
+    row-gap: 0;
+    width: 100%;
+}
+
+.inputRowHalf {
+    display: grid;
+    grid-row: 1 / -1;
+    /* Fallback for browsers without subgrid */
+    grid-template-rows: auto auto auto;
+    grid-template-rows: subgrid;
+    min-width: 0;
+    width: 100%;
+}
+
+.inputRowHalf > [data-form-control],
+.stepOneInputLeft > [data-form-control] {
+    display: grid;
+    grid-row: 1 / -1;
+    grid-template-rows: auto auto auto;
+    grid-template-rows: subgrid;
+    gap: 0;
+    min-width: 0;
+}
+
+.inputRowHalf > [data-form-control] > label,
+.stepOneInputLeft > [data-form-control] > label {
+    grid-row: 1;
+    align-self: end;
+    padding-bottom: 8px;
+    line-height: 1.4;
+}
+
+.inputRowHalf > [data-form-control] > [data-input-container],
+.stepOneInputLeft > [data-form-control] > [data-input-container] {
+    grid-row: 2;
+    align-self: stretch;
+}
+
+.inputRowHalf > [data-form-control] > [data-error-message],
+.stepOneInputLeft > [data-form-control] > [data-error-message] {
+    grid-row: 3;
+    padding-top: 6px;
+}
+
+.surfaceRow {
+    display: grid;
+    grid-template-columns: minmax(80px, 0.8fr) minmax(160px, 2fr) minmax(90px, 1fr) minmax(120px, 1.2fr) auto;
+    gap: 16px;
+    align-items: start;
+    width: 100%;
+}
+
+.surfaceRow > * {
+    min-width: 0;
+}
+
+.multiItemRow {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 16px;
+    width: 100%;
 }
 
 .titleBar {
@@ -177,7 +275,7 @@
     align-items: center;
     box-shadow: 0px 8px 10px #1973FA14;
     padding: 0px 24px;
-    gap: 64px;
+    gap: clamp(16px, 4vw, 64px);
 }
 
 .titleBarTitle {
@@ -210,9 +308,10 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 24px;
+    padding: 24px 32px;
     min-height: 70vh;
     flex-grow: 1;
+    width: 100%;
 }
 
 .stepText {
@@ -268,7 +367,11 @@
     color: #000000DD;
 }
 .iconClose{
-    align-self: center;
+    align-self: flex-start;
+    margin-top: 9px;
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
     font-size: 16px;
     color: #FFF;
     background-color: #FF4444;
@@ -283,7 +386,8 @@
 .simpleMultiFormControl{
     display: flex;
     flex-direction: column;
-    flex-grow: 1;
+    flex: 1 1 0;
+    min-width: 0;
 }
 .titlePreview{
     color: #000000DE;
@@ -297,6 +401,8 @@
     flex-direction: column;
     padding: 24px 0;
     gap: 32px;
+    width: 100%;
+    max-width: 960px;
 }
 .cardSection{
     display: flex;
@@ -348,13 +454,15 @@
     font-size: 18px;
 }
 .sectionContentRow{
-    display: flex;
-    flex-direction: row;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
 }
 .sectionContentRowHalf{
     display: flex;
     flex-direction: column;
-    width: 50%;
+    width: 100%;
+    min-width: 0;
 }
 .sectionSeparator{
     padding: 0px 24px;
@@ -371,7 +479,7 @@
     justify-content: flex-end;
     flex-grow:1;
     width: 100%;
-    max-width: 760px;
+    max-width: 960px;
 }
 .modalIcon{
     font-size: 48px;
@@ -410,6 +518,7 @@
     .card {
         min-width: 0;
         width: 100%;
+        max-width: none;
     }
 
     .cardBody {
@@ -428,16 +537,79 @@
         gap: 16px;
     }
 
+    .stepOneRow,
+    .inputRowGrid {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto;
+        row-gap: 16px;
+    }
+
+    .stepOneInputLeft,
     .inputRowHalf {
+        display: block;
+        grid-row: auto;
+        grid-template-rows: none;
         width: 100%;
     }
 
-    .stepOneInputRight {
+    .inputRowHalf:empty {
+        display: none;
+    }
+
+    .stepOneInputLeft > [data-form-control],
+    .inputRowHalf > [data-form-control] {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        grid-row: auto;
+        grid-template-rows: none;
+    }
+
+    .stepOneInputLeft > [data-form-control] > label,
+    .inputRowHalf > [data-form-control] > label {
+        grid-row: auto;
+        align-self: auto;
+        padding-bottom: 0;
+    }
+
+    .stepOneInputLeft > [data-form-control] > [data-input-container],
+    .inputRowHalf > [data-form-control] > [data-input-container] {
+        grid-row: auto;
+        align-self: auto;
+    }
+
+    .stepOneInputLeft > [data-form-control] > [data-error-message],
+    .inputRowHalf > [data-form-control] > [data-error-message] {
+        grid-row: auto;
         padding-top: 0;
     }
 
+    .stepOneInputRight {
+        grid-row: auto;
+        display: block;
+        padding-top: 0;
+    }
+
+    .stepOneInputRight > div {
+        display: flex;
+        height: auto;
+    }
+
+    .surfaceRow {
+        grid-template-columns: 1fr;
+        gap: 12px;
+        padding: 12px;
+        border: 1px solid #00000014;
+        border-radius: 10px;
+    }
+
+    .surfaceRow .iconClose {
+        margin-top: 0;
+        justify-self: end;
+    }
+
     .sectionContentRow {
-        flex-direction: column;
+        grid-template-columns: 1fr;
         gap: 16px;
     }
 

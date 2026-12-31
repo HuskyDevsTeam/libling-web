@@ -87,3 +87,99 @@ test('editar una propiedad pasa por los 5 pasos precargados y guarda todo', asyn
 	expect(saved?.thumbnail).toBe(`${IMG}/a.jpg`)
 	expect(saved?.publishedById).toBe(ids[0])
 })
+
+test('el formulario de edición aprovecha el ancho en desktop, alinea los inputs y no desborda en responsive', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 })
+	await page.goto('/es/auth/login')
+	await page.locator('input[type="text"], input[type="email"]').first().fill(email)
+	await page.locator('input[type="password"]').fill(password)
+	await page.keyboard.press('Enter')
+	await page.waitForURL(/\/admin\//)
+
+	await page.goto(`/es/admin/properties/${propertyId}/edit`)
+	const wizard = page.getByTestId('edit-property-wizard')
+	const card = wizard.locator('> div').first()
+	await expect(card).toBeVisible()
+
+	// 1. Ancho generoso de la tarjeta en pantallas grandes (antes ~560px)
+	const cardBox = await card.boundingBox()
+	expect(cardBox?.width).toBeGreaterThanOrEqual(850)
+	expect(cardBox?.width).toBeLessThanOrEqual(965)
+
+	// Paso 1: InputTextSelect y switch En venta/En alquiler alineados verticalmente
+	const step1Alignment = await wizard.evaluate((root) => {
+		const input = root.querySelector('[data-input-container] input') as HTMLElement | null
+		const switchEl = root.querySelector('[class*="switchContainer"]') as HTMLElement | null
+		if (!input || !switchEl) return null
+		const a = input.getBoundingClientRect()
+		const b = switchEl.getBoundingClientRect()
+		return { topDiff: Math.abs(a.top - b.top), bottomDiff: Math.abs(a.bottom - b.bottom) }
+	})
+	expect(step1Alignment).not.toBeNull()
+	expect(step1Alignment!.topDiff).toBeLessThanOrEqual(2)
+	expect(step1Alignment!.bottomDiff).toBeLessThanOrEqual(2)
+
+	// Paso 2: probar alineación en 1440px y en 900px (donde etiquetas largas hacen wrap a 2 líneas)
+	await page.getByRole('button', { name: 'Siguiente' }).click()
+	await expect(page.getByLabel('Área')).toBeVisible()
+
+	for (const width of [1440, 900]) {
+		await page.setViewportSize({ width, height: 900 })
+		const rowChecks = await wizard.evaluate((root) => {
+			const rows = Array.from(root.querySelectorAll('[class*="inputRowGrid"]'))
+			return rows.map((row) => {
+				const inputs = Array.from(row.querySelectorAll('[data-input-container]')).map((el) => el.getBoundingClientRect())
+				const radios = Array.from(row.querySelectorAll('[class*="radioContainer"]')).map((el) => el.getBoundingClientRect())
+				return {
+					inputTopDiff: inputs.length === 2 ? Math.abs(inputs[0].top - inputs[1].top) : 0,
+					inputHeightDiff: inputs.length === 2 ? Math.abs(inputs[0].height - inputs[1].height) : 0,
+					inputWidthDiff: inputs.length === 2 ? Math.abs(inputs[0].width - inputs[1].width) : 0,
+					radioTopDiff: radios.length === 2 ? Math.abs(radios[0].top - radios[1].top) : 0,
+					radioHeightDiff: radios.length === 2 ? Math.abs(radios[0].height - radios[1].height) : 0,
+				}
+			})
+		})
+		expect(rowChecks.length).toBeGreaterThanOrEqual(5)
+		for (const check of rowChecks) {
+			expect(check.inputTopDiff).toBeLessThanOrEqual(1)
+			expect(check.inputHeightDiff).toBeLessThanOrEqual(1)
+			expect(check.inputWidthDiff).toBeLessThanOrEqual(2)
+			expect(check.radioTopDiff).toBeLessThanOrEqual(1)
+			expect(check.radioHeightDiff).toBeLessThanOrEqual(1)
+		}
+	}
+
+	// Verificar sin desbordamiento horizontal en 375px, 768px y 1440px (Paso 2 y Paso 3 con fila de superficie)
+	await page.setViewportSize({ width: 1440, height: 900 })
+	await page.getByRole('button', { name: 'Siguiente' }).click()
+	await page.getByRole('button', { name: 'Agregar superficie' }).click()
+
+	for (const width of [375, 768, 1440]) {
+		await page.setViewportSize({ width, height: 900 })
+		const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+		expect(overflow).toBeLessThanOrEqual(0)
+	}
+
+	// Ir hasta Paso 5 y verificar alineación Moneda / Precio en 1440px
+	await page.setViewportSize({ width: 1440, height: 900 })
+	// Eliminar superficie vacía para poder avanzar
+	await wizard.locator('[class*="surfaceRow"] [class*="iconClose"]').first().click()
+	await page.getByRole('button', { name: 'Siguiente' }).click()
+	await page.getByRole('button', { name: 'Siguiente' }).click()
+	await expect(page.getByLabel('Precio')).toBeVisible()
+
+	const step5Alignment = await wizard.evaluate((root) => {
+		const inputs = Array.from(root.querySelectorAll('[class*="inputRowGrid"] [data-input-container]')).map((el) => el.getBoundingClientRect())
+		if (inputs.length !== 2) return null
+		return {
+			topDiff: Math.abs(inputs[0].top - inputs[1].top),
+			heightDiff: Math.abs(inputs[0].height - inputs[1].height),
+			widthDiff: Math.abs(inputs[0].width - inputs[1].width),
+		}
+	})
+	expect(step5Alignment).not.toBeNull()
+	expect(step5Alignment!.topDiff).toBeLessThanOrEqual(1)
+	expect(step5Alignment!.heightDiff).toBeLessThanOrEqual(1)
+	expect(step5Alignment!.widthDiff).toBeLessThanOrEqual(2)
+})
+

@@ -107,7 +107,7 @@ const StepThree: React.FC<IStepThree> = ({ params: { lang }, onNext, onBack }) =
                                             <h4 className={styles.multiFormLabel} style={poppinsMedium.style}>{glosary.formLabelSufaces}{" "} <span className={styles.multiFormLabelDescription}>({glosary.formLabelOptional})</span> </h4>
                                             {
                                                 values.surfaces.length > 0 && values.surfaces.map((el, index) => (
-                                                    <div key={index} className={styles.inputRow}>
+                                                    <div key={index} className={styles.surfaceRow}>
 
                                                         <InputText placeholder={glosary.formPlaceholderSurfaces_1} error={(('surfaces' in errors) && (typeof errors.surfaces === 'object') && (index in errors.surfaces) && (typeof errors.surfaces[index] !== 'string')) ? (errors.surfaces[index] as FormikErrors<{ quantity: string; description: string; area: string; areaUnit: number; }>)?.quantity : undefined} touched={'surfaces' in touched && (typeof touched.surfaces === 'object') && (index in touched.surfaces) && (typeof touched.surfaces[index] === 'object') ? touched.surfaces[index]?.quantity : undefined} onChange={handleChange(`surfaces.${index}.quantity`)} value={values.surfaces[index]?.quantity} />
                                                         <div >
@@ -152,7 +152,7 @@ const StepThree: React.FC<IStepThree> = ({ params: { lang }, onNext, onBack }) =
                                             <h4 className={styles.multiFormLabel} style={poppinsMedium.style}>{glosary.formLabelBenefits}{" "} <span className={styles.multiFormLabelDescription}>({glosary.formLabelOptional})</span> </h4>
                                             {
                                                 values.benefits.length > 0 && values.benefits.map((el, index) => (
-                                                    <div key={index} className={styles.inputRow}>
+                                                    <div key={index} className={styles.multiItemRow}>
                                                         <div className={styles.simpleMultiFormControl}>
                                                             <InputText key={index} placeholder={glosary.formPlaceholderBenefits} error={(('benefits' in errors) && (typeof errors.benefits === 'object') && (index in errors.benefits) && (typeof errors.benefits[index] === 'string')) ? errors.benefits[index] : undefined} touched={'benefits' in touched && (typeof touched.benefits === 'object') && (index in touched.benefits) && (typeof touched.benefits[index] === 'string') ? touched.benefits[index] : undefined} onChange={handleChange(`benefits.${index}`)} value={el} />
                                                         </div>
@@ -178,7 +178,7 @@ const StepThree: React.FC<IStepThree> = ({ params: { lang }, onNext, onBack }) =
                                             <h4 className={styles.multiFormLabel} style={poppinsMedium.style}>{glosary.formLabelNearPlaces}{" "} <span className={styles.multiFormLabelDescription}>({glosary.formLabelOptional})</span> </h4>
                                             {
                                                 values.nearPlaces.length > 0 && values.nearPlaces.map((el, index) => (
-                                                    <div key={index} className={styles.inputRow}>
+                                                    <div key={index} className={styles.multiItemRow}>
                                                         <div className={styles.simpleMultiFormControl}>
                                                             <InputText key={index} placeholder={glosary.formPlaceholderNearPlaces} error={(('nearPlaces' in errors) && (typeof errors.nearPlaces === 'object') && (index in errors.nearPlaces) && (typeof errors.nearPlaces[index] === 'string')) ? errors.nearPlaces[index] : undefined} touched={'nearPlaces' in touched && (typeof touched.nearPlaces === 'object') && (index in touched.nearPlaces) && (typeof touched.nearPlaces[index] === 'string') ? touched.nearPlaces[index] : undefined} onChange={handleChange(`nearPlaces.${index}`)} value={el} />
                                                         </div>
@@ -204,7 +204,7 @@ const StepThree: React.FC<IStepThree> = ({ params: { lang }, onNext, onBack }) =
                                             <h4 className={styles.multiFormLabel} style={poppinsMedium.style}>{glosary.formLabelLegalNotes}{" "} <span className={styles.multiFormLabelDescription}>({glosary.formLabelOptional})</span> </h4>
                                             {
                                                 values.legalNotes.length > 0 && values.legalNotes.map((el, index) => (
-                                                    <div key={index} className={styles.inputRow}>
+                                                    <div key={index} className={styles.multiItemRow}>
                                                         <div className={styles.simpleMultiFormControl}>
                                                             <InputText key={index} placeholder={glosary.formPlaceholderLegalNotes} error={(('legalNotes' in errors) && (typeof errors.legalNotes === 'object') && (index in errors.legalNotes) && (typeof errors.legalNotes[index] === 'string')) ? errors.legalNotes[index] : undefined} touched={'legalNotes' in touched && (typeof touched.legalNotes === 'object') && (index in touched.legalNotes) && (typeof touched.legalNotes[index] === 'string') ? touched.legalNotes[index] : undefined} onChange={handleChange(`legalNotes.${index}`)} value={el} />
                                                         </div>

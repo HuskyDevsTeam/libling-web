@@ -78,7 +78,7 @@ const InputTextSelect: React.FC<IInputTextSelect> = ({ label, placeholder, list,
         }
     }
     return (
-        <div className={styles.formControl}>
+        <div className={styles.formControl} data-form-control="">
             {
                 !!label
                 &&
@@ -90,7 +90,7 @@ const InputTextSelect: React.FC<IInputTextSelect> = ({ label, placeholder, list,
                     }
                 </label>
             }
-            <div className={styles.inputContainer}>
+            <div className={styles.inputContainer} data-input-container="">
                 <input id={`${name}Input`} name={name} type={"text"} ref={inputRef} value={typed} placeholder={placeholder} style={poppinsRegular.style} onFocus={handleFocus} onBlur={handleBlur} onChange={handleSearch} className={(error && touched) ? styles.inputError : focused ? styles.inputFocus : styles.input} autoComplete='off'/>
                 <div className={styles.passwordButton} onClick={handleClick}>
                     {
@@ -128,7 +128,7 @@ const InputTextSelect: React.FC<IInputTextSelect> = ({ label, placeholder, list,
                 </div>
             </div>
             {
-                !!(error && touched) && <span className={styles.errorMessage} style={poppinsRegular.style}>{error}</span>
+                !!(error && touched) && <span className={styles.errorMessage} data-error-message="" style={poppinsRegular.style}>{error}</span>
             }
         </div>
     )

@@ -24,7 +24,7 @@ export const InputText: React.FC<ITextInput> = ({ name, error, touched, label, p
         }
     }
     return (
-        <div className={styles.formControl}>
+        <div className={styles.formControl} data-form-control="">
             {
                 !!label
                 &&
@@ -37,14 +37,14 @@ export const InputText: React.FC<ITextInput> = ({ name, error, touched, label, p
 
                 </label>
             }
-            <div className={styles.inputContainer}>
+            <div className={styles.inputContainer} data-input-container="">
                 {
                     !!Icon && <Icon />
                 }
                 <input id={`${name || label}Input`} name={name || label} type="text" ref={inputRef} value={value} placeholder={placeholder} style={{ ...poppinsRegular.style, paddingLeft: !!Icon ? 46 : 16 }} onFocus={handleFocus} onBlur={handleBlur} onChange={handleChange} className={(error && touched) ? styles.inputError : focused ? styles.inputFocus : styles.input} />
             </div>
             {
-                !!(error && touched) && <span className={styles.errorMessage} style={poppinsRegular.style}>{error}</span>
+                !!(error && touched) && <span className={styles.errorMessage} data-error-message="" style={poppinsRegular.style}>{error}</span>
             }
         </div>
     )

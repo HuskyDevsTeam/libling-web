@@ -61,7 +61,7 @@ const InputSelect: React.FC<IInputSelect> = ({ label, placeholder, list, error, 
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [initialValue, list, lang])
     return (
-        <div className={styles.formControl}>
+        <div className={styles.formControl} data-form-control="">
             {
                 !!label
                 &&
@@ -73,7 +73,7 @@ const InputSelect: React.FC<IInputSelect> = ({ label, placeholder, list, error, 
                     }
                 </label>
             }
-            <div className={styles.inputContainer}>
+            <div className={styles.inputContainer} data-input-container="">
                 <input id={`${name}Input`} name={name} type={"text"} ref={inputRef} readOnly placeholder={placeholder} style={{ cursor: 'pointer', ...poppinsRegular.style }} onFocus={handleFocus} onBlur={handleBlur} className={(error && touched) ? styles.inputError : focused ? styles.inputFocus : styles.input} />
                 <div className={styles.passwordButton} onClick={handleClick}>
                     {
@@ -106,7 +106,7 @@ const InputSelect: React.FC<IInputSelect> = ({ label, placeholder, list, error, 
                 </div>
             </div>
             {
-                !!(error && touched) && <span className={styles.errorMessage} style={poppinsRegular.style}>{error}</span>
+                !!(error && touched) && <span className={styles.errorMessage} data-error-message="" style={poppinsRegular.style}>{error}</span>
             }
         </div>
     )

@@ -87,7 +87,7 @@ const StepFive: React.FC<IStepFive> = ({ params: { lang }, onNext, onBack }) => 
                 >
                     {({ values, handleChange, errors, touched }) => (
                         <Form className={styles.cardContent}>
-                            <div className={styles.inputRow}>
+                            <div className={styles.inputRowGrid}>
                                 <div className={styles.inputRowHalf}>
                                     <InputSelect label={glosary.formLabelCurrency} placeholder={glosary.formPlaceholderSelectText} list={currency} onChange={handleCurrency} initialValue={values.currency} error={errors.currency} touched={touched.currency} />
                                 </div>
