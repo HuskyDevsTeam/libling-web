@@ -44,6 +44,7 @@ const Dashboard: React.FC<IPage> = async (props) => {
 	const glosaryNav = dict[lang]?.adminNav
 	const glosaryProps = dict[lang]?.adminProperties
 	const glosaryUsers = dict[lang]?.adminUsers
+	const glosaryServices = dict[lang]?.services
 	const glosaryData = dict[lang]?.data as Record<string, string>
 
 	const stats = await getDashboardStats({ id: user.id, role: user.role })
@@ -81,8 +82,8 @@ const Dashboard: React.FC<IPage> = async (props) => {
 		icon: React.ComponentType
 		color: string
 		adminOnly?: boolean
-		href?: string
-		hrefLabel?: string
+		href: string
+		hrefLabel: string
 		testId?: string
 		extraPills?: string[]
 	}
@@ -95,6 +96,8 @@ const Dashboard: React.FC<IPage> = async (props) => {
 					sub: activeOfTotalText,
 					icon: FiCheckCircle,
 					color: '#1973FA',
+					href: `/${lang}/admin/properties?status=active`,
+					hrefLabel: glosaryNav.propertiesTitle,
 				},
 				{
 					label: glosary.widgetActiveAffiliates,
@@ -105,6 +108,8 @@ const Dashboard: React.FC<IPage> = async (props) => {
 					icon: FiUserCheck,
 					color: '#00A651',
 					adminOnly: true,
+					href: `/${lang}/admin/affiliates?status=active`,
+					hrefLabel: glosaryNav.affiliateTitle,
 				},
 				{
 					label: glosary.confirmedRevenue,
@@ -113,6 +118,8 @@ const Dashboard: React.FC<IPage> = async (props) => {
 					icon: FiDollarSign,
 					color: '#F29900',
 					adminOnly: true,
+					href: `/${lang}/admin/affiliates`,
+					hrefLabel: glosaryNav.affiliateTitle,
 				},
 				{
 					label: glosary.teamWidgetTitle,
@@ -123,6 +130,8 @@ const Dashboard: React.FC<IPage> = async (props) => {
 					icon: FiUsers,
 					color: '#7B3FE4',
 					adminOnly: true,
+					href: `/${lang}/admin/users`,
+					hrefLabel: glosaryNav.usersTitle,
 					testId: 'dashboard-widget-team',
 					extraPills: stats.usersSummary
 						? [
@@ -141,6 +150,8 @@ const Dashboard: React.FC<IPage> = async (props) => {
 					sub: activeOfTotalText,
 					icon: FiCheckCircle,
 					color: '#1973FA',
+					href: `/${lang}/admin/properties?status=active`,
+					hrefLabel: glosaryNav.propertiesTitle,
 				},
 				{
 					label: glosary.myProperties,
@@ -150,6 +161,8 @@ const Dashboard: React.FC<IPage> = async (props) => {
 						.replace('{draft}', String(stats.myDraft ?? 0)),
 					icon: FiEdit3,
 					color: '#00A651',
+					href: `/${lang}/admin/properties`,
+					hrefLabel: glosaryNav.propertiesTitle,
 				},
 				{
 					label: glosary.trashWidgetTitle,
@@ -166,6 +179,8 @@ const Dashboard: React.FC<IPage> = async (props) => {
 					sub: `${stats.draft} ${glosary.draftLabel.toLowerCase()}`,
 					icon: FiPlusCircle,
 					color: '#F29900',
+					href: `/${lang}/admin/properties`,
+					hrefLabel: glosaryNav.propertiesTitle,
 				},
 		  ]
 		: [
@@ -175,6 +190,8 @@ const Dashboard: React.FC<IPage> = async (props) => {
 					sub: activeOfTotalText,
 					icon: FiCheckCircle,
 					color: '#1973FA',
+					href: `/${lang}/admin/properties?status=active`,
+					hrefLabel: glosaryNav.propertiesTitle,
 				},
 				{
 					label: glosary.widgetSale,
@@ -182,6 +199,8 @@ const Dashboard: React.FC<IPage> = async (props) => {
 					sub: `${stats.properties > 0 ? Math.round((stats.sale / stats.properties) * 100) : 0}%`,
 					icon: FiTag,
 					color: '#0097A7',
+					href: `/${lang}/admin/properties?tab=sale`,
+					hrefLabel: glosaryProps.formLabelSale,
 				},
 				{
 					label: glosary.widgetRent,
@@ -189,6 +208,8 @@ const Dashboard: React.FC<IPage> = async (props) => {
 					sub: `${stats.properties > 0 ? Math.round((stats.rent / stats.properties) * 100) : 0}%`,
 					icon: FiKey,
 					color: '#E5484D',
+					href: `/${lang}/admin/properties?tab=rent`,
+					hrefLabel: glosaryProps.formLabelRent,
 				},
 				{
 					label: glosary.widgetNew,
@@ -196,6 +217,8 @@ const Dashboard: React.FC<IPage> = async (props) => {
 					sub: glosary.widgetProperties + `: ${stats.properties}`,
 					icon: FiPlusCircle,
 					color: '#7B3FE4',
+					href: `/${lang}/admin/properties`,
+					hrefLabel: glosaryNav.propertiesTitle,
 				},
 		  ]
 
@@ -211,9 +234,9 @@ const Dashboard: React.FC<IPage> = async (props) => {
 
 	const affiliatePlanSegments = stats.affiliatesByPlan
 		? [
-				{ label: 'Business', value: stats.affiliatesByPlan.Business, color: '#1973FA' },
-				{ label: 'JobSeeker', value: stats.affiliatesByPlan.JobSeeker, color: '#7B3FE4' },
-				{ label: 'Student', value: stats.affiliatesByPlan.Student, color: '#00A651' },
+				{ label: glosaryServices.planTitle3, value: stats.affiliatesByPlan.Business, color: '#1973FA' },
+				{ label: glosaryServices.planTitle2, value: stats.affiliatesByPlan.JobSeeker, color: '#7B3FE4' },
+				{ label: glosaryServices.planTitle1, value: stats.affiliatesByPlan.Student, color: '#00A651' },
 		  ]
 		: []
 
@@ -281,54 +304,47 @@ const Dashboard: React.FC<IPage> = async (props) => {
 
 				<div className={styles.widgets}>
 					{kpiCards.map((el, index) => (
-						<article
+						<Link
 							key={el.label}
+							href={el.href}
 							className={styles.widget}
 							data-testid={el.testId ?? `dashboard-widget-${index}`}
 						>
 							<div className={styles.widgetTop}>
-								<div className={styles.widgetMain}>
-									<div
-										className={styles.widgetIcon}
-										style={{ color: el.color, backgroundColor: `${el.color}18` }}
-									>
-										<el.icon />
-									</div>
-									<div className={styles.widgetText}>
-										<span className={styles.widgetValue} style={poppinsMedium.style}>
-											{el.value}
-										</span>
-										<span className={styles.widgetLabel}>{el.label}</span>
-									</div>
+								<div
+									className={styles.widgetIcon}
+									style={{ color: el.color, backgroundColor: `${el.color}18` }}
+								>
+									<el.icon />
 								</div>
 								{el.adminOnly && <span className={styles.adminTag}>{glosary.roleAdminBadge}</span>}
 							</div>
-							{(el.sub || el.href || el.extraPills) && (
-								<div className={styles.widgetFoot}>
-									{el.sub && <span>{el.sub}</span>}
-									{el.href && el.hrefLabel && (
-										<Link href={el.href} className={styles.widgetLink}>
-											{el.hrefLabel} →
-										</Link>
-									)}
-									{el.extraPills && (
-										<div className={styles.teamPills}>
-											{el.extraPills.map((pill) => (
-												<span key={pill} className={styles.teamPill}>
-													{pill}
-												</span>
-											))}
-										</div>
-									)}
-								</div>
-							)}
-						</article>
+							<div className={styles.widgetText}>
+								<span className={styles.widgetValue} style={poppinsMedium.style}>
+									{el.value}
+								</span>
+								<span className={styles.widgetLabel}>{el.label}</span>
+							</div>
+							<div className={styles.widgetFoot}>
+								{el.sub && <span>{el.sub}</span>}
+								<span className={styles.widgetActionCue}>{el.hrefLabel} →</span>
+								{el.extraPills && (
+									<div className={styles.teamPills}>
+										{el.extraPills.map((pill) => (
+											<span key={pill} className={styles.teamPill}>
+												{pill}
+											</span>
+										))}
+									</div>
+								)}
+							</div>
+						</Link>
 					))}
 				</div>
 
 				{isAdmin && (
 					<div className={styles.opsStrip} data-testid="dashboard-admin-ops">
-						<article className={styles.opsCard}>
+						<Link href={`/${lang}/admin/properties`} className={styles.opsCard} data-testid="dashboard-ops-my-properties">
 							<div className={styles.opsLeft}>
 								<div
 									className={styles.opsIcon}
@@ -349,10 +365,11 @@ const Dashboard: React.FC<IPage> = async (props) => {
 								<span className={styles.opsValue} style={poppinsMedium.style}>
 									{stats.myProperties ?? 0}
 								</span>
+								<span className={styles.widgetActionCue}>{glosaryNav.propertiesTitle} →</span>
 							</div>
-						</article>
+						</Link>
 
-						<article className={styles.opsCard}>
+						<Link href={`/${lang}/admin/trash`} className={styles.opsCard} data-testid="dashboard-ops-trash">
 							<div className={styles.opsLeft}>
 								<div
 									className={styles.opsIcon}
@@ -374,13 +391,11 @@ const Dashboard: React.FC<IPage> = async (props) => {
 								<span className={styles.opsValue} style={poppinsMedium.style}>
 									{stats.trashTotal ?? 0}
 								</span>
-								<Link href={`/${lang}/admin/trash`} className={styles.widgetLink}>
-									{glosary.openTrash} →
-								</Link>
+								<span className={styles.widgetActionCue}>{glosary.openTrash} →</span>
 							</div>
-						</article>
+						</Link>
 
-						<article className={styles.opsCard}>
+						<Link href={`/${lang}/admin/properties`} className={styles.opsCard} data-testid="dashboard-ops-new">
 							<div className={styles.opsLeft}>
 								<div
 									className={styles.opsIcon}
@@ -399,8 +414,9 @@ const Dashboard: React.FC<IPage> = async (props) => {
 								<span className={styles.opsValue} style={poppinsMedium.style}>
 									{stats.newProperties}
 								</span>
+								<span className={styles.widgetActionCue}>{glosaryNav.propertiesTitle} →</span>
 							</div>
-						</article>
+						</Link>
 					</div>
 				)}
 
@@ -411,6 +427,8 @@ const Dashboard: React.FC<IPage> = async (props) => {
 								title={glosary.chartSaleVsRent}
 								badge={glosary.catalogBadge}
 								badgeTone="catalog"
+								href={`/${lang}/admin/properties`}
+								hrefLabel={glosaryNav.propertiesTitle}
 								segments={saleRentSegments}
 								totalLabel={glosary.totalLabel}
 								emptyLabel={glosary.noData}
@@ -420,6 +438,8 @@ const Dashboard: React.FC<IPage> = async (props) => {
 								title={glosary.chartAffiliatesByPlan}
 								badge={glosary.roleAdminBadge}
 								badgeTone="admin"
+								href={`/${lang}/admin/affiliates`}
+								hrefLabel={glosaryNav.affiliateTitle}
 								segments={affiliatePlanSegments}
 								totalLabel={glosary.totalLabel}
 								emptyLabel={glosary.noData}
@@ -429,6 +449,8 @@ const Dashboard: React.FC<IPage> = async (props) => {
 								title={glosary.chartMonthlyRevenue}
 								badge={glosary.roleAdminBadge}
 								badgeTone="admin"
+								href={`/${lang}/admin/affiliates`}
+								hrefLabel={glosaryNav.affiliateTitle}
 								data={(stats.monthlyRevenue ?? []).map((m) => ({
 									monthKey: m.monthKey,
 									value: m.amount,
@@ -444,6 +466,8 @@ const Dashboard: React.FC<IPage> = async (props) => {
 								title={glosary.chartMonthlyProperties}
 								badge={glosary.roleTeamBadge}
 								badgeTone="team"
+								href={`/${lang}/admin/properties`}
+								hrefLabel={glosaryNav.propertiesTitle}
 								data={(stats.monthlyProperties ?? []).map((m) => ({
 									monthKey: m.monthKey,
 									value: m.count,
@@ -460,6 +484,8 @@ const Dashboard: React.FC<IPage> = async (props) => {
 								title={glosary.chartByType}
 								badge={glosary.catalogBadge}
 								badgeTone="catalog"
+								href={`/${lang}/admin/properties`}
+								hrefLabel={glosaryNav.propertiesTitle}
 								items={propertyTypeItems}
 								emptyLabel={glosary.noData}
 								testId="dashboard-chart-by-type"
@@ -474,6 +500,8 @@ const Dashboard: React.FC<IPage> = async (props) => {
 								title={glosary.chartSaleVsRent}
 								badge={glosary.catalogBadge}
 								badgeTone="catalog"
+								href={`/${lang}/admin/properties`}
+								hrefLabel={glosaryNav.propertiesTitle}
 								segments={saleRentSegments}
 								totalLabel={glosary.totalLabel}
 								emptyLabel={glosary.noData}
@@ -483,6 +511,8 @@ const Dashboard: React.FC<IPage> = async (props) => {
 								title={glosary.chartMonthlyProperties}
 								badge={glosary.roleTeamBadge}
 								badgeTone="team"
+								href={`/${lang}/admin/properties`}
+								hrefLabel={glosaryNav.propertiesTitle}
 								data={(stats.monthlyProperties ?? []).map((m) => ({
 									monthKey: m.monthKey,
 									value: m.count,
@@ -499,6 +529,8 @@ const Dashboard: React.FC<IPage> = async (props) => {
 								title={glosary.chartByType}
 								badge={glosary.catalogBadge}
 								badgeTone="catalog"
+								href={`/${lang}/admin/properties`}
+								hrefLabel={glosaryNav.propertiesTitle}
 								items={propertyTypeItems}
 								emptyLabel={glosary.noData}
 								testId="dashboard-chart-by-type"
@@ -513,6 +545,8 @@ const Dashboard: React.FC<IPage> = async (props) => {
 								title={glosary.chartSaleVsRent}
 								badge={glosary.catalogBadge}
 								badgeTone="catalog"
+								href={`/${lang}/admin/properties`}
+								hrefLabel={glosaryNav.propertiesTitle}
 								segments={saleRentSegments}
 								totalLabel={glosary.totalLabel}
 								emptyLabel={glosary.noData}
@@ -522,6 +556,8 @@ const Dashboard: React.FC<IPage> = async (props) => {
 								title={glosary.chartByType}
 								badge={glosary.catalogBadge}
 								badgeTone="catalog"
+								href={`/${lang}/admin/properties`}
+								hrefLabel={glosaryNav.propertiesTitle}
 								items={propertyTypeItems}
 								emptyLabel={glosary.noData}
 								testId="dashboard-chart-by-type"

@@ -5,7 +5,12 @@ import { parseExportIds } from "@/server/schemas"
 import { toCsv } from "@/server/csv"
 import { formatPrice } from "@/app/utils/price"
 
+import { dict } from "@/app/utils"
+
 export const dynamic = "force-dynamic"
+
+const resolveLang = (raw: string | null): "es" | "en" | "fr" =>
+	raw === "en" || raw === "fr" ? raw : "es"
 
 export async function GET(request?: NextRequest): Promise<NextResponse> {
 	try {
@@ -23,6 +28,13 @@ export async function GET(request?: NextRequest): Promise<NextResponse> {
 	const parsedIds = parseExportIds(request?.nextUrl?.searchParams?.get("ids") ?? null)
 	if (!parsedIds.ok) {
 		return NextResponse.json({ message: "Invalid ids parameter" }, { status: 400, headers: { "Cache-Control": "no-store" } })
+	}
+
+	const lang = resolveLang(request?.nextUrl?.searchParams?.get("lang") ?? null)
+	const planLabels: Record<string, string> = {
+		Student: dict[lang].services.planTitle1,
+		JobSeeker: dict[lang].services.planTitle2,
+		Business: dict[lang].services.planTitle3,
 	}
 
 	const rows = await exportAffiliatesData(parsedIds.ids)
@@ -53,8 +65,8 @@ export async function GET(request?: NextRequest): Promise<NextResponse> {
 				a.email,
 				a.phone,
 				a.country.name,
-				a.plan,
-				isActive ? "Activo" : "Inactivo",
+				planLabels[a.plan] ?? a.plan,
+				isActive ? dict[lang].adminAffiliate.listActive : dict[lang].adminAffiliate.listInactive,
 				a.plan_date.toISOString().slice(0, 10),
 				confirmedPays.length,
 				formatPrice(Number(totalPaid.toFixed(2))),

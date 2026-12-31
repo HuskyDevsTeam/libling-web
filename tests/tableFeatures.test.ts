@@ -306,14 +306,22 @@ describe.skipIf(!hasDb)('CSV selectivo, filtros/ordenamiento y dashboard por rol
 		expect((await exportAffiliatesCsv(badReq)).status).toBe(400)
 
 		const selReq = new NextRequest(
-			`http://localhost/api/admin/export/affiliates?ids=${fx.affBizId}`
+			`http://localhost/api/admin/export/affiliates?lang=es&ids=${fx.affBizId}`
 		)
 		const res = await exportAffiliatesCsv(selReq)
 		expect(res.status).toBe(200)
 		expect(res.headers.get('content-disposition')).toContain('-seleccion')
 		const csv = await res.text()
 		expect(csv).toContain(`${tag} Biz Co`)
+		expect(csv).toContain('Consulta General')
 		expect(csv).not.toContain(`${tag} Student One`)
+
+		const frReq = new NextRequest(
+			`http://localhost/api/admin/export/affiliates?lang=fr&ids=${fx.affBizId}`
+		)
+		const frRes = await exportAffiliatesCsv(frReq)
+		expect(frRes.status).toBe(200)
+		expect(await frRes.text()).toContain('Consultation Générale')
 	})
 
 	it('indexProperty soporta filtro countryId en admin, propertyTypeId, rango de precio y ordenamiento', async () => {

@@ -38,6 +38,8 @@ const PropertyList: React.FC<IPropertyList> = ({
     canEdit = true,
     propertyTypes = [],
     countries = [],
+    initialTab = 0,
+    initialStatus = 'all',
 }) => {
     const glosary = dict[lang].adminProperties
     const glosaryData = dict[lang].data
@@ -54,10 +56,10 @@ const PropertyList: React.FC<IPropertyList> = ({
     const [selectedDelete, setSelectedDelete] = useState<{ id: number, active: boolean } | undefined>()
     const [duplicateTarget, setDuplicateTarget] = useState<{ id: number, title: string } | null>(null)
     const [duplicating, setDuplicating] = useState<boolean>(false)
-    const [tab, setTab] = useState(0)
+    const [tab, setTab] = useState(initialTab)
 
     // F1 Filter state
-    const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'draft'>('all')
+    const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'draft'>(initialStatus)
     const [propertyTypeId, setPropertyTypeId] = useState<string>('')
     const [countryId, setCountryId] = useState<string>('')
     const [minPrice, setMinPrice] = useState<string>('')

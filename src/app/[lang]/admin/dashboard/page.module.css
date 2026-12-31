@@ -70,32 +70,40 @@
     padding: 18px 20px;
     display: flex;
     flex-direction: column;
+    justify-content: space-between;
     gap: 12px;
     min-width: 0;
+    color: inherit;
+    text-decoration: none;
+    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.widget:hover {
+    transform: translateY(-2px);
+    border-color: #BFDBFE;
+    box-shadow: 0px 6px 16px #1973FA1F;
+}
+
+.widget:focus-visible {
+    outline: 2px solid #1973FA;
+    outline-offset: 2px;
 }
 
 .widgetTop {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
     gap: 10px;
 }
 
-.widgetMain {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    min-width: 0;
-}
-
 .widgetIcon {
-    width: 44px;
-    height: 44px;
-    border-radius: 11px;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 21px;
+    font-size: 20px;
     flex-shrink: 0;
 }
 
@@ -106,19 +114,16 @@
 }
 
 .widgetValue {
-    font-size: 24px;
+    font-size: 25px;
     color: #0F172A;
     line-height: 1.15;
     font-variant-numeric: tabular-nums;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 .widgetLabel {
     font-size: 13px;
     color: #475569;
-    margin-top: 2px;
+    margin-top: 3px;
 }
 
 .widgetFoot {
@@ -143,6 +148,20 @@
 
 .widgetLink:hover {
     text-decoration: underline;
+}
+
+.widgetActionCue {
+    color: #1973FA;
+    font-weight: 600;
+    font-size: 12px;
+    white-space: nowrap;
+    margin-left: auto;
+    transition: transform 0.15s ease;
+}
+
+.widget:hover .widgetActionCue,
+.opsCard:hover .widgetActionCue {
+    transform: translateX(2px);
 }
 
 .adminTag {
@@ -172,7 +191,21 @@
     justify-content: space-between;
     gap: 12px;
     min-width: 0;
+    color: inherit;
+    text-decoration: none;
     box-shadow: 0px 1px 3px #1973FA0D;
+    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.opsCard:hover {
+    transform: translateY(-2px);
+    border-color: #BFDBFE;
+    box-shadow: 0px 5px 14px #1973FA1C;
+}
+
+.opsCard:focus-visible {
+    outline: 2px solid #1973FA;
+    outline-offset: 2px;
 }
 
 .opsLeft {

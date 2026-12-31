@@ -318,11 +318,12 @@ test('Admin: busqueda contextual en navbar, confirmacion al duplicar, papelera c
 	await page.getByTestId(`select-affiliate-${ids.affiliateId}`).check()
 	await expect(page.getByTestId('affiliates-summary-row')).toContainText('1 seleccionados')
 	const affExportLink = page.getByTestId('export-affiliates-csv')
-	await expect(affExportLink).toHaveAttribute('href', `/api/admin/export/affiliates?ids=${ids.affiliateId}`)
-	const affCsvRes = await page.request.get(`/api/admin/export/affiliates?ids=${ids.affiliateId}`)
+	await expect(affExportLink).toHaveAttribute('href', `/api/admin/export/affiliates?lang=es&ids=${ids.affiliateId}`)
+	const affCsvRes = await page.request.get(`/api/admin/export/affiliates?lang=es&ids=${ids.affiliateId}`)
 	expect(affCsvRes.status()).toBe(200)
 	const affCsvText = await affCsvRes.text()
 	expect(affCsvText).toContain(`${tag} Afiliado`)
+	expect(affCsvText).toContain('Consulta General')
 })
 
 test('Admin v2: enlaces duales, CSV selectivo, ordenamiento por columna, filtros F1, fila resumen y graficos del dashboard', async ({ page }) => {
@@ -340,13 +341,36 @@ test('Admin v2: enlaces duales, CSV selectivo, ordenamiento por columna, filtros
 	await expect(goImmo).toHaveAttribute('href', '/es/immo')
 	await expect(goImmo).toHaveAttribute('target', '_blank')
 
-	// Dashboard ADMIN con widgets diferenciados y graficos SVG reales
-	await expect(page.getByTestId('dashboard-widget-team')).toBeVisible()
+	// Dashboard ADMIN con widgets enlazados a su modulo y planes traducidos en ES y FR
+	await expect(page.getByTestId('dashboard-widget-0')).toHaveAttribute('href', '/es/admin/properties?status=active')
+	await expect(page.getByTestId('dashboard-widget-1')).toHaveAttribute('href', '/es/admin/affiliates?status=active')
+	await expect(page.getByTestId('dashboard-widget-2')).toHaveAttribute('href', '/es/admin/affiliates')
+	await expect(page.getByTestId('dashboard-widget-team')).toHaveAttribute('href', '/es/admin/users')
+	await expect(page.getByTestId('dashboard-ops-trash')).toHaveAttribute('href', '/es/admin/trash')
+
 	await expect(page.getByTestId('dashboard-chart-sale-rent').locator('svg')).toBeVisible()
-	await expect(page.getByTestId('dashboard-chart-affiliates-plan')).toBeVisible()
+	const plansChartEs = page.getByTestId('dashboard-chart-affiliates-plan')
+	await expect(plansChartEs).toBeVisible()
+	await expect(plansChartEs).toContainText('Consulta General')
+	await expect(plansChartEs).toContainText('Demandante de empleo')
+	await expect(plansChartEs).toContainText('Estudiante')
+	await expect(plansChartEs).not.toContainText('JobSeeker')
 	await expect(page.getByTestId('dashboard-chart-monthly-revenue')).toBeVisible()
 	await expect(page.getByTestId('dashboard-chart-monthly-properties')).toBeVisible()
 	await expect(page.getByTestId('dashboard-chart-by-type')).toBeVisible()
+
+	// Verificar traduccion de planes de afiliacion al cambiar a frances (/fr)
+	await page.goto('/fr/admin/dashboard')
+	const plansChartFr = page.getByTestId('dashboard-chart-affiliates-plan')
+	await expect(plansChartFr).toContainText('Consultation Générale')
+	await expect(plansChartFr).toContainText("Demandeur d'emploi")
+	await expect(plansChartFr).toContainText('Étudiant')
+
+	// Navegar desde el widget Inmuebles activos -> abre /es/admin/properties prefiltrado por Activo
+	await page.goto('/es/admin/dashboard')
+	await page.getByTestId('dashboard-widget-0').click()
+	await page.waitForURL(/\/es\/admin\/properties\?status=active/)
+	await expect(page.getByTestId('active-filter-chips')).toContainText('Estado: Activo')
 
 	// Propiedades: fila resumen reactiva + CSV selectivo + ordenamiento + filtros F1
 	await page.goto('/es/admin/properties')

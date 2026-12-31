@@ -27,7 +27,14 @@ import AffiliateListItem from './affiliateListItem'
 
 type AffiliateSortKey = 'name' | 'email' | 'plan_date' | 'plan'
 
-const AffiliateList: React.FC<IAffiliateList> = ({ lang, initialData, metaData, countries = [] }) => {
+const AffiliateList: React.FC<IAffiliateList> = ({
+    lang,
+    initialData,
+    metaData,
+    countries = [],
+    initialTab = 0,
+    initialPlan = '',
+}) => {
     const glosary = dict[lang].adminAffiliate
     const glosaryService = dict[lang].services
     const glosaryTable = dict[lang].adminTable
@@ -38,10 +45,10 @@ const AffiliateList: React.FC<IAffiliateList> = ({ lang, initialData, metaData, 
     const [selected, setSelected] = useState<number[]>([])
     const [openPreview, setOpenPreview] = useState<boolean>(false)
     const [affiliate, setAffiliate] = useState<IAffiliateShow>()
-    const [tab, setTab] = useState(0)
+    const [tab, setTab] = useState(initialTab)
 
     // F1 Filter & sorting state
-    const [planFilter, setPlanFilter] = useState<Plan | ''>('')
+    const [planFilter, setPlanFilter] = useState<Plan | ''>(initialPlan)
     const [countryId, setCountryId] = useState<string>('')
     const [sortKey, setSortKey] = useState<AffiliateSortKey | null>(null)
     const [sortDir, setSortDir] = useState<SortDirection>('asc')
@@ -169,8 +176,8 @@ const AffiliateList: React.FC<IAffiliateList> = ({ lang, initialData, metaData, 
     }
 
     const exportHref = selected.length > 0
-        ? `/api/admin/export/affiliates?ids=${selected.join(',')}`
-        : '/api/admin/export/affiliates'
+        ? `/api/admin/export/affiliates?lang=${lang}&ids=${selected.join(',')}`
+        : `/api/admin/export/affiliates?lang=${lang}`
     const exportLabel = selected.length > 0
         ? `${glosary.exportCsv} (${selected.length})`
         : glosary.exportCsv
@@ -184,7 +191,7 @@ const AffiliateList: React.FC<IAffiliateList> = ({ lang, initialData, metaData, 
                         <span>{selected.length}{" "}{glosary.selecteds}</span>
                     </div>
                     <a
-                        href={`/api/admin/export/affiliates?ids=${selected.join(',')}`}
+                        href={`/api/admin/export/affiliates?lang=${lang}&ids=${selected.join(',')}`}
                         download
                         className={styles.actionButton}
                         data-testid="actionbar-export-affiliates-csv"

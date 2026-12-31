@@ -11,8 +11,15 @@ import { getCountries, getPropertyTypes, indexProperty } from '@/server/data'
 import { requirePanelPage } from '@/server/guard'
 import { canManageProperties } from '@/app/utils/roles'
 
-const Properties: React.FC<IPage> = async props => {
+interface PropertiesPageProps extends IPage {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>
+}
+
+const firstParam = (val: string | string[] | undefined) => (Array.isArray(val) ? val[0] : val)
+
+const Properties: React.FC<PropertiesPageProps> = async props => {
   const params = await props.params;
+  const sp = (await props.searchParams) ?? {};
 
   const {
     lang
@@ -20,10 +27,22 @@ const Properties: React.FC<IPage> = async props => {
   const user = await requirePanelPage(params.lang, "VIEWER")
   const canEdit = canManageProperties(user.role)
 
+  const tabParam = firstParam(sp.tab)
+  const statusParam = firstParam(sp.status)
+  const initialTab = tabParam === 'sale' ? 1 : tabParam === 'rent' ? 2 : 0
+  const initialStatus: 'all' | 'active' | 'draft' =
+    statusParam === 'active' ? 'active' : statusParam === 'draft' ? 'draft' : 'all'
+
+  const initialFilters = {
+    ...(initialTab === 1 ? { type: true } : initialTab === 2 ? { type: false } : {}),
+    ...(initialStatus === 'active' ? { active: true } : initialStatus === 'draft' ? { active: false } : {}),
+  }
+  const hasInitialFilters = initialTab !== 0 || initialStatus !== 'all'
+
   const glosary = dict[lang]?.adminProperties
   const glosaryNav = dict[lang]?.adminNav
   const [properties, propertyTypes, countries] = await Promise.all([
-    indexProperty(undefined, undefined, undefined, undefined, false, 'admin'),
+    indexProperty(hasInitialFilters ? initialFilters : undefined, undefined, undefined, undefined, false, 'admin'),
     getPropertyTypes(),
     getCountries(),
   ])
@@ -40,7 +59,7 @@ const Properties: React.FC<IPage> = async props => {
     </div>
     <section className={styles.section}>
       {
-        properties.data?.length <= 0
+        properties.data?.length <= 0 && !hasInitialFilters
           ?
 
           <div className={styles.card}>
@@ -64,6 +83,8 @@ const Properties: React.FC<IPage> = async props => {
             canEdit={canEdit}
             propertyTypes={(propertyTypes ?? []).map((t) => ({ id: t.id, name: t.name }))}
             countries={(countries ?? []).map((c) => ({ id: c.id, name: c.name }))}
+            initialTab={initialTab}
+            initialStatus={initialStatus}
           />
       }
 

@@ -143,10 +143,14 @@ export interface IPropertyList{
 	canEdit?: boolean
 	propertyTypes?: { id: number; name: string }[]
 	countries?: { id: number; name: string }[]
+	initialTab?: number
+	initialStatus?: 'all' | 'active' | 'draft'
 }
 export interface IAffiliateList{
 	lang: 'es' | 'en' | 'fr'
 	initialData?: IAffiliateData[] | null
 	metaData?: IMetaPaginate
 	countries?: { id: number; name: string }[]
+	initialTab?: number
+	initialPlan?: 'Student' | 'JobSeeker' | 'Business' | ''
 }

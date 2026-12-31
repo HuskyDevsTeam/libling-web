@@ -9,18 +9,37 @@ import { getAffiliates, getCountries } from '@/server/data'
 import { requireAdminPage } from '@/server/guard'
 import AffiliateList from '@/app/components/admin/affiliateList'
 
-const Affiliate: React.FC<IPage> = async props => {
+interface AffiliatesPageProps extends IPage {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>
+}
+
+const firstParam = (val: string | string[] | undefined) => (Array.isArray(val) ? val[0] : val)
+
+const Affiliate: React.FC<AffiliatesPageProps> = async props => {
   const params = await props.params;
+  const sp = (await props.searchParams) ?? {};
 
   const {
     lang
   } = params;
   await requireAdminPage(params.lang)
 
+  const statusParam = firstParam(sp.status)
+  const planParam = firstParam(sp.plan)
+  const initialTab = statusParam === 'active' ? 1 : statusParam === 'overdue' ? 2 : 0
+  const initialPlan: 'Student' | 'JobSeeker' | 'Business' | '' =
+    planParam === 'Student' || planParam === 'JobSeeker' || planParam === 'Business' ? planParam : ''
+
+  const initialFilters = {
+    ...(initialTab === 1 ? { status: 'active' as const } : initialTab === 2 ? { status: 'overdue' as const } : {}),
+    ...(initialPlan ? { plan: initialPlan } : {}),
+  }
+  const hasInitialFilters = initialTab !== 0 || initialPlan !== ''
+
   const glosary = dict[lang]?.adminAffiliate
   const glosaryNav = dict[lang]?.adminNav
   const [affiliates, countries] = await Promise.all([
-    getAffiliates(undefined, undefined, undefined, undefined),
+    getAffiliates(hasInitialFilters ? initialFilters : undefined, undefined, undefined, undefined),
     getCountries(),
   ])
   return (<>
@@ -36,7 +55,7 @@ const Affiliate: React.FC<IPage> = async props => {
     </div>
     <section className={styles.section}>
       {
-        affiliates.data?.length <= 0
+        affiliates.data?.length <= 0 && !hasInitialFilters
           ?
 
           <div className={styles.card}>
@@ -56,6 +75,8 @@ const Affiliate: React.FC<IPage> = async props => {
             metaData={affiliates.meta}
             lang={lang}
             countries={(countries ?? []).map((c) => ({ id: c.id, name: c.name }))}
+            initialTab={initialTab}
+            initialPlan={initialPlan}
           />
       }
 

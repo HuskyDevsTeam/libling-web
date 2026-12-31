@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
+import Link from 'next/link'
 import styles from './dashboardCharts.module.css'
 import { poppinsMedium } from '@/app/fonts'
 
@@ -22,6 +23,8 @@ export function DonutChart({
 	title,
 	badge,
 	badgeTone = 'catalog',
+	href,
+	hrefLabel,
 	segments,
 	totalLabel,
 	emptyLabel,
@@ -30,6 +33,8 @@ export function DonutChart({
 	title: string
 	badge?: string
 	badgeTone?: ChartBadgeTone
+	href?: string
+	hrefLabel?: string
 	segments: DonutSegment[]
 	totalLabel: string
 	emptyLabel: string
@@ -75,7 +80,14 @@ export function DonutChart({
 				<h3 className={styles.cardTitle} style={poppinsMedium.style}>
 					{title}
 				</h3>
-				{badge && <span className={badgeClass(badgeTone)}>{badge}</span>}
+				<div className={styles.headerRight}>
+					{badge && <span className={badgeClass(badgeTone)}>{badge}</span>}
+					{href && hrefLabel && (
+						<Link href={href} className={styles.headerLink}>
+							{hrefLabel} →
+						</Link>
+					)}
+				</div>
 			</div>
 
 			{total === 0 ? (
@@ -175,6 +187,8 @@ export function HorizontalBarChart({
 	title,
 	badge,
 	badgeTone = 'catalog',
+	href,
+	hrefLabel,
 	items,
 	emptyLabel,
 	testId,
@@ -182,6 +196,8 @@ export function HorizontalBarChart({
 	title: string
 	badge?: string
 	badgeTone?: ChartBadgeTone
+	href?: string
+	hrefLabel?: string
 	items: { label: string; value: number; color?: string }[]
 	emptyLabel: string
 	testId?: string
@@ -195,7 +211,14 @@ export function HorizontalBarChart({
 				<h3 className={styles.cardTitle} style={poppinsMedium.style}>
 					{title}
 				</h3>
-				{badge && <span className={badgeClass(badgeTone)}>{badge}</span>}
+				<div className={styles.headerRight}>
+					{badge && <span className={badgeClass(badgeTone)}>{badge}</span>}
+					{href && hrefLabel && (
+						<Link href={href} className={styles.headerLink}>
+							{hrefLabel} →
+						</Link>
+					)}
+				</div>
 			</div>
 
 			{items.length === 0 || total === 0 ? (
@@ -275,6 +298,8 @@ export function MonthlyBarChart({
 	title,
 	badge,
 	badgeTone = 'team',
+	href,
+	hrefLabel,
 	data,
 	locale,
 	formatValue = 'count',
@@ -286,6 +311,8 @@ export function MonthlyBarChart({
 	title: string
 	badge?: string
 	badgeTone?: ChartBadgeTone
+	href?: string
+	hrefLabel?: string
 	data: { monthKey: string; value: number }[]
 	locale: string
 	formatValue?: 'count' | 'currency'
@@ -336,6 +363,11 @@ export function MonthlyBarChart({
 						</span>
 					)}
 					{badge && <span className={badgeClass(badgeTone)}>{badge}</span>}
+					{href && hrefLabel && (
+						<Link href={href} className={styles.headerLink}>
+							{hrefLabel} →
+						</Link>
+					)}
 				</div>
 			</div>
 
