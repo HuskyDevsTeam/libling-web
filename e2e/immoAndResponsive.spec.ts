@@ -308,23 +308,102 @@ test('Admin: busqueda contextual en navbar, confirmacion al duplicar, papelera c
 	const propCsvText = await propCsvRes.text()
 	expect(propCsvText).toContain(formatPropertyRef(ids.cheapId))
 
-	// Afiliados: busqueda contextual en navbar, sin titulo repetido y exportacion CSV
+	// Afiliados: busqueda contextual en navbar, sin titulo repetido, seleccion CSV y resumen
 	await page.goto('/es/admin/affiliates')
 	await expect(page.locator('main h2')).toHaveCount(0)
 	await expect(search).toHaveAttribute('data-search-scope', 'affiliates')
 	await search.fill(`${tag} Afiliado`)
 	await expect(page.getByText(`${tag} Afiliado`)).toBeVisible()
-	await expect(page.getByTestId('export-affiliates-csv')).toBeVisible()
-	const affCsvRes = await page.request.get('/api/admin/export/affiliates')
+	await expect(page.getByTestId('affiliates-summary-row')).toBeVisible()
+	await page.getByTestId(`select-affiliate-${ids.affiliateId}`).check()
+	await expect(page.getByTestId('affiliates-summary-row')).toContainText('1 seleccionados')
+	const affExportLink = page.getByTestId('export-affiliates-csv')
+	await expect(affExportLink).toHaveAttribute('href', `/api/admin/export/affiliates?ids=${ids.affiliateId}`)
+	const affCsvRes = await page.request.get(`/api/admin/export/affiliates?ids=${ids.affiliateId}`)
 	expect(affCsvRes.status()).toBe(200)
 	const affCsvText = await affCsvRes.text()
 	expect(affCsvText).toContain(`${tag} Afiliado`)
 })
 
-test('Verificacion responsive (0 overflow horizontal) en movil 375px, tablet 768px y escritorio 1440px', async ({ page }) => {
+test('Admin v2: enlaces duales, CSV selectivo, ordenamiento por columna, filtros F1, fila resumen y graficos del dashboard', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 })
+	await loginAsAdmin(page)
+	await page.goto('/es/admin/dashboard')
+
+	// Enlaces duales en sidebar: Ir a Libling e Ir a Libling Immo
+	const goLibling = page.getByTestId('nav-go-libling')
+	const goImmo = page.getByTestId('nav-go-libling-immo')
+	await expect(goLibling).toBeVisible()
+	await expect(goLibling).toHaveAttribute('href', '/es')
+	await expect(goLibling).toHaveAttribute('target', '_blank')
+	await expect(goImmo).toBeVisible()
+	await expect(goImmo).toHaveAttribute('href', '/es/immo')
+	await expect(goImmo).toHaveAttribute('target', '_blank')
+
+	// Dashboard ADMIN con widgets diferenciados y graficos SVG reales
+	await expect(page.getByTestId('dashboard-widget-team')).toBeVisible()
+	await expect(page.getByTestId('dashboard-chart-sale-rent').locator('svg')).toBeVisible()
+	await expect(page.getByTestId('dashboard-chart-affiliates-plan')).toBeVisible()
+	await expect(page.getByTestId('dashboard-chart-monthly-revenue')).toBeVisible()
+	await expect(page.getByTestId('dashboard-chart-monthly-properties')).toBeVisible()
+	await expect(page.getByTestId('dashboard-chart-by-type')).toBeVisible()
+
+	// Propiedades: fila resumen reactiva + CSV selectivo + ordenamiento + filtros F1
+	await page.goto('/es/admin/properties')
+	const search = page.getByTestId('admin-navbar-search')
+	await search.fill(tag)
+	await expect(page.getByText(`Piso ${tag}`)).toBeVisible()
+	await expect(page.getByText(`Atico ${tag}`)).toBeVisible()
+
+	const summaryRow = page.getByTestId('properties-summary-row')
+	await expect(summaryRow).toBeVisible()
+	await expect(summaryRow).toContainText('2 en pantalla')
+	await expect(summaryRow).toContainText('1.560.000')
+
+	// Seleccionar solo el inmueble economico -> actualiza resumen y enlace CSV selectivo
+	await page.getByTestId(`select-property-${ids.cheapId}`).check()
+	await expect(summaryRow).toContainText('1 seleccionados')
+	await expect(summaryRow).toContainText('310.000')
+	const expectedHref = `/api/admin/export/properties?ids=${ids.cheapId}`
+	await expect(page.getByTestId('export-properties-csv')).toHaveAttribute('href', expectedHref)
+	await expect(page.getByTestId('actionbar-export-properties-csv')).toHaveAttribute('href', expectedHref)
+	const selCsvRes = await page.request.get(expectedHref)
+	expect(selCsvRes.status()).toBe(200)
+	const selCsvText = await selCsvRes.text()
+	expect(selCsvText).toContain(formatPropertyRef(ids.cheapId))
+	expect(selCsvText).not.toContain(formatPropertyRef(ids.expensiveId))
+	await page.getByTestId(`select-property-${ids.cheapId}`).uncheck()
+
+	// Ordenamiento por precio ascendente y descendente con aria-sort accesible
+	const priceSortBtn = page.getByTestId('sort-col-price')
+	await priceSortBtn.click()
+	await expect(priceSortBtn.locator('..')).toHaveAttribute('aria-sort', 'ascending')
+	await expect(page.locator('tbody tr').first()).toContainText(`Piso ${tag}`)
+
+	await priceSortBtn.click()
+	await expect(priceSortBtn.locator('..')).toHaveAttribute('aria-sort', 'descending')
+	await expect(page.locator('tbody tr').first()).toContainText(`Atico ${tag}`)
+
+	// Filtros F1: popover -> precio min 500000 -> chip activo -> limpiar todo
+	await page.getByTestId('properties-filters-btn').click()
+	await expect(page.getByTestId('table-filters-panel')).toBeVisible()
+	await page.locator('#prop-filter-minp').fill('500000')
+	await page.getByTestId('filters-done-btn').click()
+	await expect(page.getByTestId('active-filter-chips')).toBeVisible()
+	await expect(page.getByText(`Atico ${tag}`)).toBeVisible()
+	await expect(page.getByText(`Piso ${tag}`)).toHaveCount(0)
+
+	await page.getByTestId('clear-all-filters').click()
+	await expect(page.getByText(`Piso ${tag}`)).toBeVisible()
+	await expect(page.getByText(`Atico ${tag}`)).toBeVisible()
+})
+
+test('Verificacion responsive (0 overflow horizontal) en movil 375px, tablets 768/820/1024px y escritorio 1440px', async ({ page }) => {
 	const viewports = [
 		{ name: 'mobile', width: 375, height: 812 },
-		{ name: 'tablet', width: 768, height: 1024 },
+		{ name: 'tablet-768', width: 768, height: 1024 },
+		{ name: 'tablet-820', width: 820, height: 1180 },
+		{ name: 'tablet-1024', width: 1024, height: 768 },
 		{ name: 'desktop', width: 1440, height: 900 },
 	]
 	const publicRoutes = [

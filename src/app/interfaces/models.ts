@@ -404,12 +404,16 @@ export interface IUpdateAffiliateData {
 	affiliateId?: number;
 	reference?: string | null; // Uses UUID
   }
-  export interface IAffiliateSearch {
+export type Plan = 'Student' | 'JobSeeker' | 'Business';
+
+export interface IAffiliateSearch {
 	search?: string
 	status?: "active" | "overdue"
+	plan?: Plan
+	countryId?: number
 	id?: number
-	name?:string
-	email?:string
+	name?: string
+	email?: string
 }
 export interface IAffiliateOrderBy {
 	id?: "asc" | "desc"
@@ -420,6 +424,15 @@ export interface IAffiliateOrderBy {
 	phone?: "asc" | "desc"
 	plan?: "asc" | "desc"
 	plan_date?: "asc" | "desc"
+}
+export interface IUserOrderBy {
+	id?: "asc" | "desc"
+	name?: "asc" | "desc"
+	email?: "asc" | "desc"
+	role?: "asc" | "desc"
+	active?: "asc" | "desc"
+	createdAt?: "asc" | "desc"
+	propertyCount?: "asc" | "desc"
 }
   export interface IPaySearch {
 	search?: string

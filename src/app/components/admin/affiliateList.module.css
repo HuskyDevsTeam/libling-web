@@ -13,7 +13,7 @@
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: 12px 24px;
+    gap: 12px 20px;
     padding: 0 24px;
     min-height: 60px;
     box-shadow: 0px 2px 4px #1973FA1A;
@@ -25,11 +25,12 @@
     flex-wrap: wrap;
     justify-content: flex-end;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     padding: 10px 0;
 }
 
 .exportBtn {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -39,7 +40,7 @@
     border: 1px solid #0000001F;
     background-color: transparent;
     color: #000000DE;
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 500;
     line-height: 1.5;
     text-decoration: none;
@@ -57,14 +58,34 @@
     background-color: #EEEEEE;
 }
 
+.exportBtnSelected {
+    background-color: #E2F2FF;
+    border-color: #1973FA;
+    color: #1973FA;
+}
+
+.exportBtnSelected:hover {
+    background-color: #D2E9FF;
+    border-color: #1973FA;
+}
+
 .exportBtn:focus-visible {
     outline: 2px solid #1973FA;
     outline-offset: 2px;
 }
 
+.exportMobileBadge {
+    display: none;
+}
+
 .cardContent {
     flex-grow: 1;
     padding: 4px 4px 20px;
+}
+
+.tableRegion {
+    container-type: inline-size;
+    width: 100%;
 }
 
 .tabContainer {
@@ -115,6 +136,8 @@
     width: 100%;
     padding: 0px 24px;
     font-size: 14px;
+    border-collapse: separate;
+    border-spacing: 0;
 }
 
 .tableContainer tbody tr:last-child td {
@@ -127,11 +150,16 @@
     overflow: hidden;
 }
 
+.rowSelected td {
+    background-color: #F4F8FF;
+}
+
 .tableContainer thead th {
-    padding: 22px 0px;
+    padding: 20px 0px;
     padding-right: 20px;
     border-bottom: 1px solid #0000001F;
     text-align: left;
+    white-space: nowrap;
 }
 
 .badge {
@@ -208,7 +236,7 @@
     justify-content: flex-end;
     align-items: center;
     font-size: 12px;
-    padding-top: 32px;
+    padding-top: 28px;
     padding-left: 24px;
     padding-right: 24px;
     padding-bottom: 16px;
@@ -228,6 +256,58 @@
 
 .pageControl {
     font-size: 18px;
+}
+
+.actionBar {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-start;
+    flex-grow: 1;
+    height: 100%;
+    color: #000000DE;
+}
+
+.actionInfo {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 0px 24px;
+    padding-right: 48px;
+    white-space: nowrap;
+}
+
+.actionButton {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 0px 24px;
+    cursor: pointer;
+    color: inherit;
+    text-decoration: none;
+}
+
+.actionButton:hover {
+    background-color: #E2F2FF;
+}
+
+.actionButton span {
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+.actionButton:hover span,
+.actionButton:hover .actionIcon {
+    color: #1973FA;
+}
+
+.actionIcon {
+    font-size: 28px;
+    padding: 4px;
+    color: #00000099;
 }
 
 .modalButtons {
@@ -321,7 +401,64 @@
     padding: 20px 0px;
 }
 
-/* Mobile only: table becomes stacked cards matching /admin/properties */
+/* Container Query: automatically switches table to stacked cards on tablets & mobile */
+@container (width < 840px) {
+    .tableContainer,
+    .tableContainer tbody {
+        display: block;
+        width: 100%;
+        padding: 0 12px;
+    }
+
+    .tableContainer thead,
+    .tableContainer tfoot {
+        display: none;
+    }
+
+    .tableContainer tbody tr {
+        display: grid;
+        grid-template-columns: 32px 1fr auto;
+        align-items: center;
+        gap: 6px 12px;
+        padding: 16px 0;
+        border-bottom: 1px solid #0000001F;
+    }
+
+    .tableContainer tbody tr.rowSelected {
+        background-color: #F4F8FF;
+        margin: 0 -12px;
+        padding: 16px 12px;
+    }
+
+    .tableContainer tbody tr td,
+    .tableContainer tbody tr:last-child td {
+        padding: 0;
+        border-bottom: none;
+        min-width: 0;
+        overflow-wrap: anywhere;
+        background: transparent;
+    }
+
+    .cellCheck { grid-column: 1; grid-row: 1; }
+    .cellName { grid-column: 2; grid-row: 1; font-weight: 500; color: #000000DE; }
+    .cellPhone { grid-column: 2; grid-row: 2; color: #00000099; font-size: 13px; }
+    .cellEmail { grid-column: 2; grid-row: 3; color: #00000099; font-size: 13px; }
+    .cellLastPay { grid-column: 2; grid-row: 4; color: #00000099; font-size: 12px; }
+    .cellStatus { grid-column: 3; grid-row: 1; justify-self: end; }
+    .cellActions { grid-column: 3; grid-row: 2 / 5; align-self: end; justify-self: end; }
+
+    .actionContainer {
+        justify-content: flex-end;
+    }
+
+    .tableRegion :global([data-testid="affiliates-summary-mobile"]) {
+        display: flex;
+        margin-left: 12px;
+        margin-right: 12px;
+    }
+}
+
+/* Mobile chrome adjustments */
 @media (max-width: 768px) {
     .cardTop {
         flex-direction: row;
@@ -351,6 +488,25 @@
         display: none;
     }
 
+    .exportMobileBadge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        min-width: 18px;
+        height: 18px;
+        padding: 0 4px;
+        border-radius: 999px;
+        background-color: #1973FA;
+        color: #fff;
+        font-size: 10px;
+        font-weight: 600;
+        border: 2px solid #fff;
+        line-height: 1;
+    }
+
     .tabContainer {
         flex: 1 1 auto;
         min-width: 0;
@@ -364,46 +520,7 @@
     }
 
     .cardContent {
-        padding: 8px 12px 16px;
-    }
-
-    .tableContainer,
-    .tableContainer tbody {
-        display: block;
-        width: 100%;
-        padding: 0;
-    }
-
-    .tableContainer thead {
-        display: none;
-    }
-
-    .tableContainer tbody tr {
-        display: grid;
-        grid-template-columns: 1fr auto;
-        align-items: center;
-        gap: 6px 12px;
-        padding: 16px 0;
-        border-bottom: 1px solid #0000001F;
-    }
-
-    .tableContainer tbody tr td,
-    .tableContainer tbody tr:last-child td {
-        padding: 0;
-        border-bottom: none;
-        min-width: 0;
-        overflow-wrap: anywhere;
-    }
-
-    .cellName { grid-column: 1; grid-row: 1; font-weight: 500; color: #000000DE; }
-    .cellPhone { grid-column: 1; grid-row: 2; color: #00000099; font-size: 13px; }
-    .cellEmail { grid-column: 1; grid-row: 3; color: #00000099; font-size: 13px; }
-    .cellLastPay { grid-column: 1; grid-row: 4; color: #00000099; font-size: 12px; }
-    .cellStatus { grid-column: 2; grid-row: 1; justify-self: end; }
-    .cellActions { grid-column: 2; grid-row: 2 / 5; align-self: end; justify-self: end; }
-
-    .actionContainer {
-        justify-content: flex-end;
+        padding: 8px 0 16px;
     }
 
     .paginatorContainer {

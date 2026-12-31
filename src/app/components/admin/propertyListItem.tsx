@@ -42,14 +42,19 @@ const PropertyListItem: React.FC<IListItem> = ({ item, lang, canEdit = true, onS
         if (onSelect) onSelect(item.id)
     }
     return (
-        <tr className={!canEdit ? styles.rowNoCheck : undefined}>
-            {canEdit && (
-                <td className={styles.cellCheck}>
-                    <div className={globalStyles.checkboxControl}>
-                        <input type="checkbox" id={`cboxInput-${item.id}`} name="select_all" onChange={handleSelect} checked={checked} />
-                    </div>
-                </td>
-            )}
+        <tr className={checked ? styles.rowSelected : undefined}>
+            <td className={styles.cellCheck}>
+                <div className={globalStyles.checkboxControl}>
+                    <input
+                        type="checkbox"
+                        id={`cboxInput-${item.id}`}
+                        data-testid={`select-property-${item.id}`}
+                        name="select_all"
+                        onChange={handleSelect}
+                        checked={checked}
+                    />
+                </div>
+            </td>
             <td className={styles.cellSummary}>
                 <div className={styles.basicContainer}>
                     <Image className={styles.basicMini} src={item.thumbnailWebp || item.thumbnail || placeholder} alt={item.title} width={70} height={70} style={{ width: 70, height: 70, minWidth: 70, objectFit: 'cover' }} />

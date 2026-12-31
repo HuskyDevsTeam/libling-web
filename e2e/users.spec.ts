@@ -12,6 +12,8 @@ const viewerEmail = `${tag}-viewer@test.local`
 const createdByUiEmail = `${tag}-created@test.local`
 
 let seededUserIds: number[] = []
+let seededPropertyId: number | null = null
+let seededTypeId: number | null = null
 
 async function loginAs(page: Page, email: string) {
 	await page.context().clearCookies()
@@ -24,15 +26,46 @@ async function loginAs(page: Page, email: string) {
 
 test.beforeAll(async () => {
 	const hash = await bcrypt.hash(password, 4)
-	const [admin, agent, viewer] = await Promise.all([
+	let country = await prisma.country.findFirst({ where: { code: 'LU' } })
+	if (!country) {
+		country = await prisma.country.create({ data: { name: 'Luxembourg', code: 'LU', capital: 'Luxembourg', phone: '352', currency: 'EUR' } })
+	}
+	let currency = await prisma.currency.findFirst({ where: { code: 'EUR' } })
+	if (!currency) {
+		currency = await prisma.currency.create({ data: { name: 'Euro', symbol: '€', code: 'EUR', nativeSymbol: '€', decimalDigits: 2, round: 0, pluralName: 'euros' } })
+	}
+	const [admin, agent, viewer, propType] = await Promise.all([
 		prisma.user.create({ data: { name: `${tag} Admin`, email: adminEmail, password: hash, role: 'ADMIN', active: true } }),
 		prisma.user.create({ data: { name: `${tag} Agent`, email: agentEmail, password: hash, role: 'AGENT', active: true } }),
 		prisma.user.create({ data: { name: `${tag} Viewer`, email: viewerEmail, password: hash, role: 'VIEWER', active: true } }),
+		prisma.propertyType.create({ data: { name: 'Apartment', code: tag } }),
 	])
 	seededUserIds = [admin.id, agent.id, viewer.id]
+	seededTypeId = propType.id
+	const prop = await prisma.property.create({
+		data: {
+			title: `${tag} Sample Prop`,
+			slug: `${tag}-sample-prop`,
+			address: 'Rue Viewer 1',
+			active: true,
+			type: true,
+			price: 420000,
+			publishedById: agent.id,
+			countryId: country.id,
+			currencyId: currency.id,
+			propertyTypeId: propType.id,
+		},
+	})
+	seededPropertyId = prop.id
 })
 
 test.afterAll(async () => {
+	if (seededPropertyId) {
+		await prisma.property.deleteMany({ where: { id: seededPropertyId } })
+	}
+	if (seededTypeId) {
+		await prisma.propertyType.deleteMany({ where: { id: seededTypeId } })
+	}
 	await prisma.user.deleteMany({
 		where: {
 			OR: [{ id: { in: seededUserIds } }, { email: createdByUiEmail }],
@@ -122,16 +155,30 @@ test('AGENT solo ve AGENT y VIEWER (nunca ADMIN), no tiene acciones de escritura
 	await expect(page.getByText('No se encontraron usuarios')).toBeVisible()
 	await expect(page.getByText(adminEmail)).toHaveCount(0)
 
-	// Bloqueo de ruta de afiliaciones
+	// Bloqueo de ruta de afiliaciones y aislamiento de widgets en Dashboard (AGENT no ve finanzas/afiliados/equipo)
 	await page.goto('/es/admin/affiliates')
 	await page.waitForURL(/\/admin\/dashboard/)
+	await expect(page.getByTestId('dashboard-chart-sale-rent')).toBeVisible()
+	await expect(page.getByTestId('dashboard-chart-monthly-properties')).toBeVisible()
+	await expect(page.getByTestId('dashboard-widget-team')).toHaveCount(0)
+	await expect(page.getByTestId('dashboard-chart-affiliates-plan')).toHaveCount(0)
+	await expect(page.getByTestId('dashboard-chart-monthly-revenue')).toHaveCount(0)
 })
 
-test('VIEWER solo ve VIEWER, tiene inmuebles en solo lectura y no accede a crear ni papelera', async ({ page }) => {
+test('VIEWER solo ve VIEWER, tiene inmuebles en solo lectura, dashboard limitado a catalogo y no accede a crear ni papelera', async ({ page }) => {
 	await loginAs(page, viewerEmail)
+	await page.goto('/es/admin/dashboard')
+	await expect(page.getByTestId('dashboard-chart-sale-rent')).toBeVisible()
+	await expect(page.getByTestId('dashboard-chart-by-type')).toBeVisible()
+	await expect(page.getByTestId('dashboard-chart-monthly-properties')).toHaveCount(0)
+	await expect(page.getByTestId('dashboard-widget-team')).toHaveCount(0)
+	await expect(page.getByTestId('dashboard-chart-affiliates-plan')).toHaveCount(0)
+
 	await page.goto('/es/admin/users')
 
 	await expect(page.getByTestId('new-user-btn')).toHaveCount(0)
+	await expect(page.getByTestId('users-summary-row')).toBeVisible()
+	await expect(page.getByTestId('users-filters-btn')).toBeVisible()
 	const searchInput = page.locator('input[type="search"]')
 	await searchInput.fill(tag)
 	await expect(page.getByText(viewerEmail)).toBeVisible()
@@ -146,8 +193,9 @@ test('VIEWER solo ve VIEWER, tiene inmuebles en solo lectura y no accede a crear
 	await page.goto('/es/admin/properties/create')
 	await page.waitForURL(/\/admin\/dashboard/)
 
-	// Inmuebles en modo solo lectura (sin boton Registrar ni iconos de edicion)
+	// Inmuebles en modo solo lectura (sin boton Registrar ni iconos de edicion, pero puede exportar CSV selectivo)
 	await page.goto('/es/admin/properties')
 	await expect(page.getByRole('button', { name: 'Registrar' })).toHaveCount(0)
 	await expect(page.locator('[data-testid^="edit-property-"]')).toHaveCount(0)
+	await expect(page.getByTestId('export-properties-csv')).toBeVisible()
 })

@@ -17,6 +17,7 @@ import {
 	IPropertyUpdateDTO,
 	IUpdateAffiliateData,
 	IUpdatePay,
+	IUserOrderBy,
 } from "@/app/interfaces/models"
 import { PropertyCreate, PropertyUpdate } from "@/app/classes"
 import { cookies } from "next/headers"
@@ -24,7 +25,7 @@ import countries from "@/app/utils/countries.json"
 import { slugify } from "@/app/utils/slug"
 import { parsePropertyRefId } from "@/app/utils/propertyRef"
 import { invalidate, memo } from "@/server/memo"
-import { purgeSingleProperty, purgeSinglePropertyImage } from "@/server/maintenance"
+import { purgeSingleProperty, purgeSinglePropertyImage, RETENTION_DAYS } from "@/server/maintenance"
 import { type Role, visibleRolesFor } from "@/app/utils/roles"
 
 const CATALOG_TTL = 60_000
@@ -99,6 +100,7 @@ export interface IUserSearch {
 	search?: string
 	role?: Role
 	active?: boolean
+	hasProperties?: boolean
 }
 export async function getUser(email: string) {
 	try {
@@ -173,7 +175,8 @@ export async function listUsers(
 	actorRole: Role,
 	filters: IUserSearch = {},
 	page: number = 1,
-	limit: number = 15
+	limit: number = 15,
+	orderBy: IUserOrderBy = {}
 ): Promise<{ data: IUserListItem[]; meta: IMetaPaginate }> {
 	const allowedRoles = visibleRolesFor(actorRole)
 	const paging = normalizePage(page, limit)
@@ -190,6 +193,9 @@ export async function listUsers(
 	const where = {
 		role: filters.role ? filters.role : { in: allowedRoles },
 		...(typeof filters.active === "boolean" ? { active: filters.active } : {}),
+		...(typeof filters.hasProperties === "boolean"
+			? { properties: filters.hasProperties ? { some: {} } : { none: {} } }
+			: {}),
 		...(term
 			? {
 					OR: [
@@ -200,11 +206,26 @@ export async function listUsers(
 			: {}),
 	}
 
+	const prismaOrderBy =
+		orderBy.propertyCount
+			? [{ properties: { _count: orderBy.propertyCount } }, { id: "desc" as const }]
+			: Object.keys(orderBy).length > 0
+			? [
+					...(orderBy.name ? [{ name: orderBy.name }] : []),
+					...(orderBy.email ? [{ email: orderBy.email }] : []),
+					...(orderBy.role ? [{ role: orderBy.role }] : []),
+					...(orderBy.active ? [{ active: orderBy.active }] : []),
+					...(orderBy.createdAt ? [{ createdAt: orderBy.createdAt }] : []),
+					...(orderBy.id ? [{ id: orderBy.id }] : []),
+					{ id: "desc" as const },
+			  ]
+			: [{ createdAt: "desc" as const }, { id: "desc" as const }]
+
 	const total = await prisma.user.count({ where })
 	const meta0 = buildMeta(total, paging.page, paging.limit)
 	const rows = await prisma.user.findMany({
 		where,
-		orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+		orderBy: prismaOrderBy,
 		skip: (meta0.page - 1) * paging.limit,
 		take: paging.limit,
 		select: {
@@ -401,15 +422,21 @@ export async function indexProperty(
 					...(refId ? [{ id: refId }] : []),
 			  ]
 			: undefined,
-		countryId: countryFilter,
+		...(countryFilter !== undefined ? { countryId: countryFilter } : {}),
 	}
+	const { propertyTypeId: sortByTypeDir, ...restOrder } = orderBy
+	const resolvedOrder = sortByTypeDir
+		? [{ propertyType: { name: sortByTypeDir } }, { id: "desc" as const }]
+		: Object.keys(restOrder).length > 0
+		? [restOrder, { id: "desc" as const }]
+		: { id: "desc" as const }
 	const paging = normalizePage(page, limit)
 	// Los listados publicos (solo inmuebles activos) se comparten entre visitantes durante unos segundos
 	const cacheable = view === "card" && (filters as { active?: boolean }).active === true
 	const load = async () => {
 		const total = await prisma.property.count({ where })
 		const meta0 = buildMeta(total, paging.page, paging.limit)
-		const page = { where, orderBy, skip: (meta0.page - 1) * paging.limit, take: paging.limit, relationLoadStrategy: "join" as const }
+		const page = { where, orderBy: resolvedOrder, skip: (meta0.page - 1) * paging.limit, take: paging.limit, relationLoadStrategy: "join" as const }
 		// Una sola consulta con joins en lugar de una por relacion
 		const properties: unknown[] =
 			view === "card"
@@ -714,9 +741,11 @@ export const getAffiliates = async (
 	const total = await prisma.affiliate.count({ where })
 	const paging = normalizePage(page, limit)
 	const meta0 = buildMeta(total, paging.page, paging.limit)
+	const resolvedOrder =
+		Object.keys(orderBy).length > 0 ? [orderBy, { id: "desc" as const }] : { id: "desc" as const }
 	const affiliates = await prisma.affiliate.findMany({
 		where,
-		orderBy,
+		orderBy: resolvedOrder,
 		skip: (meta0.page - 1) * paging.limit,
 		take: paging.limit,
 		include: {
@@ -737,10 +766,70 @@ export const getAffiliates = async (
 		meta,
 	}
 }
-export const getDashboardStats = async () => {
+
+export interface DashboardStats {
+	properties: number
+	active: number
+	draft: number
+	sale: number
+	rent: number
+	newProperties: number
+	byPropertyType: { name: string; count: number }[]
+	recent: {
+		id: number
+		title: string
+		active: boolean
+		type: boolean
+		price?: number
+		currencySymbol?: string
+		createdAt: Date
+	}[]
+	// AGENT & ADMIN only
+	myProperties?: number
+	myActive?: number
+	myDraft?: number
+	trashTotal?: number
+	trashExpiringSoon?: number
+	monthlyProperties?: { monthKey: string; count: number }[]
+	// ADMIN only
+	affiliates?: number
+	activeAffiliates?: number
+	overdueAffiliates?: number
+	expiringAffiliates?: number
+	payments?: number
+	totalRevenue?: number
+	affiliatesByPlan?: { Business: number; JobSeeker: number; Student: number }
+	monthlyRevenue?: { monthKey: string; amount: number }[]
+	usersSummary?: {
+		total: number
+		active: number
+		inactive: number
+		ADMIN: number
+		AGENT: number
+		VIEWER: number
+	}
+}
+
+function buildLastSixMonths(now: Date): { keys: string[]; startDate: Date } {
+	const keys: string[] = []
+	const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5, 1, 0, 0, 0, 0))
+	for (let i = 0; i < 6; i++) {
+		const d = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + i, 1))
+		keys.push(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`)
+	}
+	return { keys, startDate: start }
+}
+
+const toMonthKey = (d: Date) => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`
+
+export const getDashboardStats = async (actor?: { id: number; role: Role }): Promise<DashboardStats> => {
+	const role: Role = actor?.role ?? "ADMIN"
+	const actorId = actor?.id ?? 0
 	const now = new Date()
 	const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)
 	const live = { deletedAt: null }
+	const { keys: monthKeys, startDate: sixMonthsAgo } = buildLastSixMonths(now)
+
 	const [
 		properties,
 		active,
@@ -748,10 +837,9 @@ export const getDashboardStats = async () => {
 		sale,
 		rent,
 		newProperties,
-		affiliates,
-		activeAffiliates,
-		payments,
-		recent,
+		recentRows,
+		groupedTypes,
+		allTypes,
 	] = await Promise.all([
 		prisma.property.count({ where: live }),
 		prisma.property.count({ where: { ...live, active: true } }),
@@ -759,27 +847,182 @@ export const getDashboardStats = async () => {
 		prisma.property.count({ where: { ...live, type: true } }),
 		prisma.property.count({ where: { ...live, type: false } }),
 		prisma.property.count({ where: { ...live, createdAt: { gte: monthAgo } } }),
-		prisma.affiliate.count(),
-		prisma.affiliate.count({ where: { plan_date: { gt: now } } }),
-		prisma.pay.count({ where: { status: true } }),
 		prisma.property.findMany({
 			where: live,
 			orderBy: { createdAt: "desc" },
 			take: 5,
-			select: { id: true, title: true, active: true, createdAt: true },
+			select: {
+				id: true,
+				title: true,
+				active: true,
+				type: true,
+				price: true,
+				createdAt: true,
+				currency: { select: { symbol: true } },
+			},
 		}),
+		prisma.property.groupBy({
+			by: ["propertyTypeId"],
+			where: live,
+			_count: { _all: true },
+		}),
+		prisma.propertyType.findMany({ select: { id: true, name: true } }),
 	])
-	return {
+
+	const typeNameById = new Map(allTypes.map((t) => [t.id, t.name]))
+	const byPropertyType = groupedTypes
+		.map((g) => ({
+			name: typeNameById.get(g.propertyTypeId) ?? `#${g.propertyTypeId}`,
+			count: g._count._all,
+		}))
+		.sort((a, b) => b.count - a.count)
+		.slice(0, 6)
+
+	const base: DashboardStats = {
 		properties,
 		active,
 		draft,
 		sale,
 		rent,
 		newProperties,
+		byPropertyType,
+		recent: recentRows.map((r) => ({
+			id: r.id,
+			title: r.title,
+			active: r.active,
+			type: r.type,
+			price: r.price?.toNumber(),
+			currencySymbol: r.currency?.symbol,
+			createdAt: r.createdAt,
+		})),
+	}
+
+	if (role === "VIEWER") {
+		return base
+	}
+
+	// AGENT & ADMIN: actividad propia, papelera por vencer (<= 15 dias) y ritmo mensual
+	const DAY = 24 * 60 * 60 * 1000
+	const soonCutoff = new Date(now.getTime() - (RETENTION_DAYS - 15) * DAY)
+
+	const [
+		myProperties,
+		myActive,
+		trashPropsTotal,
+		trashImgsTotal,
+		trashPropsSoon,
+		trashImgsSoon,
+		recentCreatedDates,
+	] = await Promise.all([
+		actorId > 0 ? prisma.property.count({ where: { ...live, publishedById: actorId } }) : Promise.resolve(0),
+		actorId > 0 ? prisma.property.count({ where: { ...live, publishedById: actorId, active: true } }) : Promise.resolve(0),
+		prisma.property.count({ where: { deletedAt: { not: null } } }),
+		prisma.propertyImage.count({ where: { deletedAt: { not: null }, property: { deletedAt: null } } }),
+		prisma.property.count({ where: { deletedAt: { lte: soonCutoff } } }),
+		prisma.propertyImage.count({ where: { deletedAt: { lte: soonCutoff }, property: { deletedAt: null } } }),
+		prisma.property.findMany({
+			where: { ...live, createdAt: { gte: sixMonthsAgo } },
+			select: { createdAt: true },
+		}),
+	])
+
+	const propMonthCounts = new Map(monthKeys.map((k) => [k, 0]))
+	for (const row of recentCreatedDates) {
+		const k = toMonthKey(row.createdAt)
+		if (propMonthCounts.has(k)) propMonthCounts.set(k, (propMonthCounts.get(k) ?? 0) + 1)
+	}
+
+	const withAgent: DashboardStats = {
+		...base,
+		myProperties,
+		myActive,
+		myDraft: Math.max(0, myProperties - myActive),
+		trashTotal: trashPropsTotal + trashImgsTotal,
+		trashExpiringSoon: trashPropsSoon + trashImgsSoon,
+		monthlyProperties: monthKeys.map((monthKey) => ({
+			monthKey,
+			count: propMonthCounts.get(monthKey) ?? 0,
+		})),
+	}
+
+	if (role !== "ADMIN") {
+		return withAgent
+	}
+
+	// ADMIN ONLY: afiliaciones, ingresos confirmados, renovaciones y resumen del equipo
+	const in30Days = new Date(now.getTime() + 30 * DAY)
+	const [
 		affiliates,
 		activeAffiliates,
-		payments,
-		recent,
+		expiringAffiliates,
+		paymentsAgg,
+		planGroups,
+		recentConfirmedPays,
+		userGroups,
+	] = await Promise.all([
+		prisma.affiliate.count(),
+		prisma.affiliate.count({ where: { plan_date: { gt: now } } }),
+		prisma.affiliate.count({ where: { plan_date: { gt: now, lte: in30Days } } }),
+		prisma.pay.aggregate({
+			where: { status: true },
+			_count: { _all: true },
+			_sum: { quantity: true },
+		}),
+		prisma.affiliate.groupBy({
+			by: ["plan"],
+			_count: { _all: true },
+		}),
+		prisma.pay.findMany({
+			where: { status: true, date: { gte: sixMonthsAgo } },
+			select: { date: true, quantity: true },
+		}),
+		prisma.user.groupBy({
+			by: ["role", "active"],
+			_count: { _all: true },
+		}),
+	])
+
+	const affiliatesByPlan = { Business: 0, JobSeeker: 0, Student: 0 }
+	for (const g of planGroups) {
+		if (g.plan in affiliatesByPlan) {
+			affiliatesByPlan[g.plan as keyof typeof affiliatesByPlan] = g._count._all
+		}
+	}
+
+	const revMonthTotals = new Map(monthKeys.map((k) => [k, 0]))
+	for (const p of recentConfirmedPays) {
+		if (!p.date) continue
+		const k = toMonthKey(p.date)
+		if (revMonthTotals.has(k)) {
+			revMonthTotals.set(k, (revMonthTotals.get(k) ?? 0) + (p.quantity?.toNumber() ?? 0))
+		}
+	}
+
+	const usersSummary = { total: 0, active: 0, inactive: 0, ADMIN: 0, AGENT: 0, VIEWER: 0 }
+	for (const g of userGroups) {
+		const n = g._count._all
+		usersSummary.total += n
+		if (g.active) usersSummary.active += n
+		else usersSummary.inactive += n
+		if (g.role === "ADMIN" || g.role === "AGENT" || g.role === "VIEWER") {
+			usersSummary[g.role] += n
+		}
+	}
+
+	return {
+		...withAgent,
+		affiliates,
+		activeAffiliates,
+		overdueAffiliates: Math.max(0, affiliates - activeAffiliates),
+		expiringAffiliates,
+		payments: paymentsAgg._count._all,
+		totalRevenue: Number((paymentsAgg._sum.quantity?.toNumber() ?? 0).toFixed(2)),
+		affiliatesByPlan,
+		monthlyRevenue: monthKeys.map((monthKey) => ({
+			monthKey,
+			amount: Number((revMonthTotals.get(monthKey) ?? 0).toFixed(2)),
+		})),
+		usersSummary,
 	}
 }
 export const getPaysCount = async () => {
@@ -1023,9 +1266,12 @@ export async function duplicateProperty(id: number, publishedById: number, copyL
 	}
 }
 
-export async function exportPropertiesData(limit: number = 5000) {
+export async function exportPropertiesData(ids?: number[], limit: number = 5000) {
 	const rows = await prisma.property.findMany({
-		where: { deletedAt: null },
+		where: {
+			deletedAt: null,
+			...(ids && ids.length > 0 ? { id: { in: ids } } : {}),
+		},
 		orderBy: { id: "desc" },
 		take: limit,
 		select: {
@@ -1058,8 +1304,9 @@ export async function exportPropertiesData(limit: number = 5000) {
 	}))
 }
 
-export async function exportAffiliatesData(limit: number = 5000) {
+export async function exportAffiliatesData(ids?: number[], limit: number = 5000) {
 	const rows = await prisma.affiliate.findMany({
+		where: ids && ids.length > 0 ? { id: { in: ids } } : undefined,
 		orderBy: { id: "desc" },
 		take: limit,
 		select: {

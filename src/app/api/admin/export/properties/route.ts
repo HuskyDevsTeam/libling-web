@@ -1,13 +1,14 @@
-import { NextResponse } from "next/server"
+import { NextRequest, NextResponse } from "next/server"
 import { requirePanelUser, UnauthorizedError } from "@/server/guard"
 import { exportPropertiesData } from "@/server/data"
+import { parseExportIds } from "@/server/schemas"
 import { toCsv } from "@/server/csv"
 import { formatPropertyRef } from "@/app/utils/propertyRef"
 import { formatPrice } from "@/app/utils/price"
 
 export const dynamic = "force-dynamic"
 
-export async function GET(): Promise<NextResponse> {
+export async function GET(request?: NextRequest): Promise<NextResponse> {
 	try {
 		await requirePanelUser()
 	} catch (e) {
@@ -17,7 +18,12 @@ export async function GET(): Promise<NextResponse> {
 		throw e
 	}
 
-	const rows = await exportPropertiesData()
+	const parsedIds = parseExportIds(request?.nextUrl?.searchParams?.get("ids") ?? null)
+	if (!parsedIds.ok) {
+		return NextResponse.json({ message: "Invalid ids parameter" }, { status: 400, headers: { "Cache-Control": "no-store" } })
+	}
+
+	const rows = await exportPropertiesData(parsedIds.ids)
 	const baseUrl = (process.env.APP_URL || "https://libling.lu").replace(/\/+$/, "")
 
 	const headers = [
@@ -66,11 +72,12 @@ export async function GET(): Promise<NextResponse> {
 	)
 
 	const date = new Date().toISOString().slice(0, 10)
+	const suffix = parsedIds.ids?.length ? "-seleccion" : ""
 	return new NextResponse(csv, {
 		status: 200,
 		headers: {
 			"Content-Type": "text/csv; charset=utf-8",
-			"Content-Disposition": `attachment; filename="libling-inmuebles-${date}.csv"`,
+			"Content-Disposition": `attachment; filename="libling-inmuebles${suffix}-${date}.csv"`,
 			"Cache-Control": "no-store",
 		},
 	})

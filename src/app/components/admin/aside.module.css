@@ -76,9 +76,23 @@
 
 .asideItemText {
     font-size: 14px;
+    flex: 1;
 }
 
-@media (max-width: 768px) {
+.asideDivider {
+    border: none;
+    border-top: 1px solid #00000014;
+    margin: 4px 0;
+}
+
+.asideExternalArrow {
+    font-size: 15px;
+    color: var(--libling-main-ui-color);
+    opacity: 0.65;
+    flex-shrink: 0;
+}
+
+@media (max-width: 1024px) {
     .aside,
     .asideClosed {
         position: fixed;

@@ -6,7 +6,7 @@ import Aside from './aside';
 import { poppinsMedium, poppinsRegular } from '@/app/fonts';
 import Navbar from './navbar';
 import { dict } from '@/app/utils';
-import { FiGrid, FiHome, FiCreditCard, FiExternalLink, FiTrash2, FiUsers } from 'react-icons/fi';
+import { FiGrid, FiHome, FiCreditCard, FiExternalLink, FiGlobe, FiTrash2, FiUsers } from 'react-icons/fi';
 import { SIDEBAR_COOKIE } from './sidebarCookie';
 import type { IUserSession } from '@/server/data'
 import { canViewAffiliates, canViewTrash, type Role } from '@/app/utils/roles';
@@ -26,6 +26,12 @@ export interface IRoute {
 
     // Opens in a new tab (e.g. the public website)
     external?: boolean;
+
+    // Renders a subtle visual separator right above this item
+    dividerBefore?: boolean;
+
+    // Optional test id for automated verification
+    testId?: string;
 }
 
 export const Body = ({
@@ -81,15 +87,24 @@ export const Body = ({
             ]
             : []),
         {
-            name: glosary.websiteTitle,
+            name: glosary.goToLibling,
             uri: `/${lang}`,
+            icon: FiGlobe,
+            external: true,
+            dividerBefore: true,
+            testId: 'nav-go-libling',
+        },
+        {
+            name: glosary.goToLiblingImmo,
+            uri: `/${lang}/immo`,
             icon: FiExternalLink,
-            external: true
+            external: true,
+            testId: 'nav-go-libling-immo',
         },
     ]
     const toggleOpen = () => {
-        // On mobile the sidebar is a temporary overlay (never persisted).
-        if (window.matchMedia('(max-width: 768px)').matches) {
+        // On tablets and phones (<= 1024px) the sidebar is a temporary slide-over drawer.
+        if (window.matchMedia('(max-width: 1024px)').matches) {
             setMobileOpen(state => !state)
             return
         }

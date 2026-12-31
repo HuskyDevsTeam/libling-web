@@ -45,7 +45,20 @@ export const propertyFilters = z.object({
 export const adminPropertyFilters = propertyFilters.extend({ active: z.boolean().optional() })
 
 export const propertyOrderBy = z.partialRecord(
-	z.enum(["id", "title", "address", "area", "bedrooms", "bathrooms", "price", "createdAt", "updatedAt"]),
+	z.enum([
+		"id",
+		"title",
+		"address",
+		"area",
+		"bedrooms",
+		"bathrooms",
+		"price",
+		"active",
+		"type",
+		"propertyTypeId",
+		"createdAt",
+		"updatedAt",
+	]),
 	orderDirection
 )
 
@@ -99,17 +112,20 @@ export const propertyUpdate = z.object(propertyBase).partial()
 
 export const propertyTypeCreate = z.object({ name: text(80).min(1), code: text(80).min(1) })
 
+export const email = z.string().trim().toLowerCase().email().max(254)
+export const plan = z.enum(["Student", "JobSeeker", "Business"])
+
 export const affiliateSearch = z.object({
 	search: optionalText(100),
 	status: z.enum(["active", "overdue"]).optional(),
+	plan: plan.optional(),
+	countryId: id.optional(),
 })
 export const affiliateOrderBy = z.partialRecord(
 	z.enum(["id", "name", "email", "status", "phone", "plan", "plan_date"]),
 	orderDirection
 )
 
-export const email = z.string().trim().toLowerCase().email().max(254)
-export const plan = z.enum(["Student", "JobSeeker", "Business"])
 export const affiliateRegister = z.object({
 	email,
 	name: text(120).min(1),
@@ -125,7 +141,12 @@ export const userSearch = z.object({
 	search: optionalText(100),
 	role: userRole.optional(),
 	active: z.boolean().optional(),
+	hasProperties: z.boolean().optional(),
 })
+export const userOrderBy = z.partialRecord(
+	z.enum(["id", "name", "email", "role", "active", "createdAt", "propertyCount"]),
+	orderDirection
+)
 export const userCreate = z.object({
 	name: text(120).min(1),
 	email,
@@ -142,3 +163,18 @@ export const userResetPassword = z.object({
 	password: z.string(),
 	confirm: z.string(),
 })
+
+/** Parsea y valida el parametro ?ids=1,2,3 para exportaciones CSV selectivas. */
+export function parseExportIds(raw: string | null): { ok: true; ids?: number[] } | { ok: false } {
+	if (raw === null || raw.trim() === "") return { ok: true, ids: undefined }
+	const parts = raw.split(",").map((s) => s.trim())
+	if (parts.length === 0 || parts.length > 5000) return { ok: false }
+	const unique = new Set<number>()
+	for (const part of parts) {
+		if (!/^\d{1,10}$/.test(part)) return { ok: false }
+		const num = Number(part)
+		if (!Number.isSafeInteger(num) || num <= 0 || num > 2_147_483_647) return { ok: false }
+		unique.add(num)
+	}
+	return { ok: true, ids: Array.from(unique) }
+}

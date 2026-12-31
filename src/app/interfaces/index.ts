@@ -141,10 +141,12 @@ export interface IPropertyList{
 	initialData?: IPropertyData[] | null
 	metaData?: IMetaPaginate
 	canEdit?: boolean
+	propertyTypes?: { id: number; name: string }[]
+	countries?: { id: number; name: string }[]
 }
 export interface IAffiliateList{
 	lang: 'es' | 'en' | 'fr'
 	initialData?: IAffiliateData[] | null
 	metaData?: IMetaPaginate
-	
+	countries?: { id: number; name: string }[]
 }

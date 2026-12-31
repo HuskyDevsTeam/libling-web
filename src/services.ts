@@ -186,15 +186,18 @@ export async function showAffiliate(filters: { id: number }) {
 export async function getUsers(
 	filters: data.IUserSearch = {},
 	page: number = 1,
-	limit: number = 15
+	limit: number = 15,
+	orderBy: import("@/app/interfaces/models").IUserOrderBy = {}
 ) {
 	const actor = await requirePanelUser()
 	const parsed = v.userSearch.parse(filters)
+	const parsedOrder = v.userOrderBy.parse(orderBy)
 	return data.listUsers(
 		actor.role,
 		parsed,
 		v.paging.page.parse(page),
-		v.paging.limit.parse(limit)
+		v.paging.limit.parse(limit),
+		parsedOrder
 	)
 }
 

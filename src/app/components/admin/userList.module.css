@@ -657,50 +657,27 @@
 	line-height: 1.5;
 }
 
+.tableRegion {
+	container-type: inline-size;
+	width: 100%;
+}
+
 /* Primary action button becomes FAB on mobile matching /admin/properties */
 .fab {
 	display: none;
 }
 
-/* Mobile stacked divider cards matching /admin/properties */
-@media (max-width: 768px) {
-	.cardTop {
-		padding: 0 16px;
-		min-height: auto;
-	}
-
-	.listTools,
-	.registerDesktop {
-		display: none;
-	}
-
-	.tabContainer {
-		width: 100%;
-		overflow-x: auto;
-	}
-
-	.tab,
-	.selectedTab {
-		white-space: nowrap;
-		padding: 12px 10px;
-	}
-
-	.noticeBanner {
-		margin: 12px 4px 4px;
-	}
-
-	.cardContent {
-		padding: 8px 12px 16px;
-	}
-
+/* Container Query: clean stacked divider cards on tablets & mobile */
+@container (width < 840px) {
 	.tableContainer,
 	.tableContainer tbody {
 		display: block;
 		width: 100%;
-		padding: 0;
+		padding: 0 12px;
 	}
 
-	.tableContainer thead {
+	.tableContainer thead,
+	.tableContainer tfoot {
 		display: none;
 	}
 
@@ -740,6 +717,55 @@
 		width: 34px;
 		height: 34px;
 		font-size: 17px;
+	}
+
+	.tableRegion :global([data-testid="users-summary-mobile"]) {
+		display: flex;
+		margin-left: 12px;
+		margin-right: 12px;
+	}
+}
+
+/* Mobile chrome adjustments */
+@media (max-width: 768px) {
+	.cardTop {
+		flex-direction: row;
+		flex-wrap: nowrap;
+		justify-content: space-between;
+		align-items: center;
+		gap: 8px;
+		padding: 0 12px 0 16px;
+		min-height: 48px;
+	}
+
+	.listTools {
+		flex-shrink: 0;
+		padding: 0;
+		gap: 8px;
+	}
+
+	.registerDesktop {
+		display: none;
+	}
+
+	.tabContainer {
+		flex: 1 1 auto;
+		min-width: 0;
+		overflow-x: auto;
+	}
+
+	.tab,
+	.selectedTab {
+		white-space: nowrap;
+		padding: 12px 10px;
+	}
+
+	.noticeBanner {
+		margin: 12px 12px 4px;
+	}
+
+	.cardContent {
+		padding: 8px 0 16px;
 	}
 
 	.paginatorContainer {

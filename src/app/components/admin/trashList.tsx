@@ -15,14 +15,19 @@ import {
 	FiTrash2,
 } from 'react-icons/fi'
 import styles from './trashList.module.css'
+import shared from './tableShared.module.css'
+import filterStyles from './filterPopover.module.css'
 import { dict } from '@/app/utils'
 import { poppinsMedium } from '@/app/fonts'
 import { formatPropertyRef } from '@/app/utils/propertyRef'
+import { summarizeTrash } from '@/app/utils/tableSummary'
 import { useAdminSearchStore } from '@/app/hooks/useAdminSearchStore'
 import useStore from '@/app/hooks/useStore'
 import { useInterfaceStore } from '@/app/hooks/useInterfaceStore'
 import InputSelectMini from './inputSelecMini'
 import AdminConfirmDialog from './confirmDialog'
+import { ActiveFilterChips, FilterPopover, type ActiveFilterChip } from './filterPopover'
+import { SortableTh, type SortDirection } from './sortableTh'
 import CustomToast from '../toast'
 import {
 	permanentlyDeleteProperty,
@@ -52,6 +57,8 @@ interface TrashListProps {
 	properties: TrashedPropertyItem[]
 	images: TrashedImageItem[]
 }
+
+type TrashSortKey = 'title' | 'kind' | 'days'
 
 type TrashRow =
 	| {
@@ -100,19 +107,37 @@ export default function TrashList({ lang, properties, images }: TrashListProps) 
 	const glosary = dict[lang].adminTrash
 	const glosaryProps = dict[lang].adminProperties
 	const glosaryImmo = dict[lang].immo
+	const glosaryTable = dict[lang].adminTable
 	const router = useRouter()
 	const store = useStore(useInterfaceStore, (state) => state)
 	const search = useAdminSearchStore((s) => s.query)
 
 	const [tab, setTab] = useState<'all' | 'properties' | 'images'>('all')
+	const [expiringSoonOnly, setExpiringSoonOnly] = useState(false)
+	const [sortKey, setSortKey] = useState<TrashSortKey | null>(null)
+	const [sortDir, setSortDir] = useState<SortDirection>('asc')
 	const [busyKey, setBusyKey] = useState<string | null>(null)
 	const [purgeTarget, setPurgeTarget] = useState<TrashRow | null>(null)
 	const [purging, setPurging] = useState(false)
 
 	const limit = store?.limit ?? 15
 	const normalizedQuery = search.trim().toLowerCase()
-	const filterKey = `${tab}|${normalizedQuery}|${limit}`
+	const filterKey = `${tab}|${expiringSoonOnly ? '1' : '0'}|${normalizedQuery}|${sortKey ?? ''}|${sortDir}|${limit}`
 	const [pageState, setPageState] = useState<{ page: number; key: string }>({ page: 1, key: filterKey })
+
+	const handleSort = (key: string) => {
+		const typedKey = key as TrashSortKey
+		if (sortKey === typedKey) {
+			if (sortDir === 'asc') setSortDir('desc')
+			else {
+				setSortKey(null)
+				setSortDir('asc')
+			}
+		} else {
+			setSortKey(typedKey)
+			setSortDir('asc')
+		}
+	}
 
 	const allRows = useMemo<TrashRow[]>(() => {
 		const propRows: TrashRow[] = properties.map((p) => ({
@@ -139,9 +164,10 @@ export default function TrashList({ lang, properties, images }: TrashListProps) 
 	}, [properties, images])
 
 	const filteredRows = useMemo(() => {
-		return allRows.filter((row) => {
+		const list = allRows.filter((row) => {
 			if (tab === 'properties' && row.kind !== 'property') return false
 			if (tab === 'images' && row.kind !== 'image') return false
+			if (expiringSoonOnly && row.days > 15) return false
 			if (!normalizedQuery) return true
 			return (
 				row.title.toLowerCase().includes(normalizedQuery) ||
@@ -149,7 +175,15 @@ export default function TrashList({ lang, properties, images }: TrashListProps) 
 				row.refCode.toLowerCase().includes(normalizedQuery)
 			)
 		})
-	}, [allRows, tab, normalizedQuery])
+		if (!sortKey) return list
+		const collator = new Intl.Collator(lang, { numeric: true, sensitivity: 'base' })
+		const factor = sortDir === 'asc' ? 1 : -1
+		return [...list].sort((a, b) => {
+			if (sortKey === 'days') return factor * (a.days - b.days)
+			if (sortKey === 'kind') return factor * collator.compare(a.kind, b.kind)
+			return factor * collator.compare(a.title, b.title)
+		})
+	}, [allRows, tab, expiringSoonOnly, normalizedQuery, sortKey, sortDir, lang])
 
 	const totalPages = Math.max(1, Math.ceil(filteredRows.length / limit))
 	const rawPage = pageState.key === filterKey ? pageState.page : 1
@@ -166,6 +200,21 @@ export default function TrashList({ lang, properties, images }: TrashListProps) 
 		const start = (currentPage - 1) * limit
 		return filteredRows.slice(start, start + limit)
 	}, [filteredRows, currentPage, limit])
+
+	const summary = useMemo(() => summarizeTrash(pagedRows), [pagedRows])
+	const summaryScopeText = glosaryTable.summaryVisible.replace('{count}', String(summary.count))
+
+	const activeChips: ActiveFilterChip[] = useMemo(() => {
+		const chips: ActiveFilterChip[] = []
+		if (expiringSoonOnly) {
+			chips.push({
+				key: 'expiring',
+				label: glosaryTable.expiringSoonOnly,
+				onRemove: () => setExpiringSoonOnly(false),
+			})
+		}
+		return chips
+	}, [expiringSoonOnly, glosaryTable])
 
 	const errorTitle = lang === 'fr' ? 'Erreur' : 'Error'
 	const removedIn = (days: number) => glosary.removedIn.replace('{days}', String(days))
@@ -240,6 +289,7 @@ export default function TrashList({ lang, properties, images }: TrashListProps) 
 		{ id: 'properties', label: glosary.properties, count: properties.length },
 		{ id: 'images', label: glosary.images, count: images.length },
 	]
+	const sortOptionValue = sortKey ? `${sortKey}:${sortDir}` : ''
 
 	return (
 		<div className={styles.card}>
@@ -292,6 +342,52 @@ export default function TrashList({ lang, properties, images }: TrashListProps) 
 					))}
 				</div>
 				<div className={styles.listTools}>
+					<FilterPopover
+						label={glosaryTable.filters}
+						title={glosaryTable.filters}
+						clearLabel={glosaryTable.clear}
+						closeLabel={glosaryTable.close}
+						activeCount={activeChips.length}
+						onClear={() => setExpiringSoonOnly(false)}
+						testId="trash-filters-btn"
+					>
+						<label className={filterStyles.checkboxLabel}>
+							<input
+								type="checkbox"
+								checked={expiringSoonOnly}
+								onChange={(e) => setExpiringSoonOnly(e.target.checked)}
+							/>
+							<span>{glosaryTable.expiringSoonOnly}</span>
+						</label>
+
+						<div className={shared.sortSection}>
+							<label htmlFor="trash-sort-select" className={filterStyles.fieldLabel}>
+								{glosaryTable.sortBy}
+							</label>
+							<select
+								id="trash-sort-select"
+								className={filterStyles.select}
+								value={sortOptionValue}
+								onChange={(e) => {
+									if (!e.target.value) {
+										setSortKey(null)
+										setSortDir('asc')
+										return
+									}
+									const [k, d] = e.target.value.split(':') as [TrashSortKey, SortDirection]
+									setSortKey(k)
+									setSortDir(d)
+								}}
+							>
+								<option value="">{glosaryTable.sortDefault}</option>
+								<option value="days:asc">{glosary.colExpires} ({glosaryTable.sortAsc})</option>
+								<option value="days:desc">{glosary.colExpires} ({glosaryTable.sortDesc})</option>
+								<option value="title:asc">{glosary.colSummary} (A–Z)</option>
+								<option value="title:desc">{glosary.colSummary} (Z–A)</option>
+							</select>
+						</div>
+					</FilterPopover>
+
 					<span className={styles.retentionBadge} title={glosary.intro}>
 						<FiClock aria-hidden="true" />
 						<span>{glosary.retentionBadge}</span>
@@ -299,125 +395,216 @@ export default function TrashList({ lang, properties, images }: TrashListProps) 
 				</div>
 			</div>
 
+			<ActiveFilterChips
+				chips={activeChips}
+				clearAllLabel={glosaryTable.clearAll}
+				onClearAll={() => setExpiringSoonOnly(false)}
+			/>
+
 			<article className={styles.cardContent}>
-				{totalItems === 0 ? (
-					<div className={styles.emptyState}>
-						<FiTrash2 className={styles.emptyIcon} aria-hidden="true" />
-						<h3 className={styles.emptyTitle} style={poppinsMedium.style}>
-							{glosary.empty}
-						</h3>
-						<p className={styles.emptyDesc}>{glosary.intro}</p>
-					</div>
-				) : pagedRows.length === 0 ? (
-					<div className={styles.emptyState}>
-						<FiTrash2 className={styles.emptyIcon} aria-hidden="true" />
-						<p className={styles.emptyDesc}>{glosary.emptySearch}</p>
-					</div>
-				) : (
-					<table className={styles.tableContainer}>
-						<thead>
-							<tr>
-								<th scope="col" style={poppinsMedium.style} className={styles.colSummary}>
-									{glosary.colSummary}
-								</th>
-								<th scope="col" style={poppinsMedium.style}>
-									{glosary.colType}
-								</th>
-								<th scope="col" style={poppinsMedium.style}>
-									{glosary.colExpires}
-								</th>
-								<th scope="col" style={poppinsMedium.style}>
-									{glosary.colActions}
-								</th>
-							</tr>
-						</thead>
-						<tbody>
-							{pagedRows.map((row) => {
-								const isBusy = busyKey === row.key
-								return (
-									<tr
-										key={row.key}
-										data-testid={
-											row.kind === 'property' ? `trash-property-${row.id}` : `trash-image-${row.id}`
-										}
-									>
-										<td className={styles.cellSummary}>
-											<div className={styles.basicContainer}>
-												{row.thumbnail ? (
-													/* eslint-disable-next-line @next/next/no-img-element -- miniatura en papelera con soporte de URLs dinamicas */
-													<img
-														src={row.thumbnail}
-														alt={row.title}
-														width={70}
-														height={70}
-														className={styles.basicMini}
-													/>
-												) : (
-													<div className={styles.basicPlaceholder} aria-hidden="true">
-														{row.kind === 'property' ? <FiHome /> : <FiImage />}
-													</div>
-												)}
-												<div className={styles.basicTextContainer}>
-													<span className={styles.refCode}>{row.refCode}</span>
-													<span className={styles.basicTitle}>{row.title}</span>
-													{row.subtitle && <span className={styles.basicSubtitle}>{row.subtitle}</span>}
-												</div>
-											</div>
-										</td>
-										<td className={styles.cellType}>
-											<span
-												className={
-													row.kind === 'property' ? styles.badgeProperty : styles.badgeImage
+				<div className={styles.tableRegion}>
+					{totalItems === 0 ? (
+						<div className={styles.emptyState}>
+							<FiTrash2 className={styles.emptyIcon} aria-hidden="true" />
+							<h3 className={styles.emptyTitle} style={poppinsMedium.style}>
+								{glosary.empty}
+							</h3>
+							<p className={styles.emptyDesc}>{glosary.intro}</p>
+						</div>
+					) : pagedRows.length === 0 ? (
+						<div className={styles.emptyState}>
+							<FiTrash2 className={styles.emptyIcon} aria-hidden="true" />
+							<p className={styles.emptyDesc}>{glosary.emptySearch}</p>
+						</div>
+					) : (
+						<>
+							<table className={styles.tableContainer}>
+								<thead>
+									<tr>
+										<SortableTh
+											label={glosary.colSummary}
+											columnKey="title"
+											activeKey={sortKey}
+											direction={sortDir}
+											onSort={handleSort}
+											className={styles.colSummary}
+										/>
+										<SortableTh
+											label={glosary.colType}
+											columnKey="kind"
+											activeKey={sortKey}
+											direction={sortDir}
+											onSort={handleSort}
+										/>
+										<SortableTh
+											label={glosary.colExpires}
+											columnKey="days"
+											activeKey={sortKey}
+											direction={sortDir}
+											onSort={handleSort}
+										/>
+										<th scope="col" style={poppinsMedium.style}>
+											{glosary.colActions}
+										</th>
+									</tr>
+								</thead>
+								<tbody>
+									{pagedRows.map((row) => {
+										const isBusy = busyKey === row.key
+										return (
+											<tr
+												key={row.key}
+												data-testid={
+													row.kind === 'property' ? `trash-property-${row.id}` : `trash-image-${row.id}`
 												}
 											>
-												{row.kind === 'property' ? glosary.typeProperty : glosary.typeImage}
-											</span>
-										</td>
-										<td className={styles.cellExpires}>
-											<span className={row.days <= 7 ? styles.expiresSoon : styles.expiresText}>
-												{removedIn(row.days)}
-											</span>
-										</td>
-										<td className={styles.cellActions}>
-											<div className={styles.actionContainer}>
-												<button
-													type="button"
-													className={styles.actionBtn}
-													data-testid={
-														row.kind === 'property'
-															? `restore-trash-property-${row.id}`
-															: `restore-trash-image-${row.id}`
-													}
-													title={glosary.restore}
-													aria-label={`${glosary.restore} ${row.title}`}
-													disabled={isBusy}
-													onClick={() => handleRestore(row)}
-												>
-													<FiRotateCcw aria-hidden="true" />
-												</button>
-												<button
-													type="button"
-													className={`${styles.actionBtn} ${styles.actionBtnDanger}`}
-													data-testid={
-														row.kind === 'property'
-															? `purge-trash-property-${row.id}`
-															: `purge-trash-image-${row.id}`
-													}
-													title={glosary.deletePermanently}
-													aria-label={`${glosary.deletePermanently} ${row.title}`}
-													disabled={isBusy}
-													onClick={() => setPurgeTarget(row)}
-												>
-													<FiTrash2 aria-hidden="true" />
-												</button>
+												<td className={styles.cellSummary}>
+													<div className={styles.basicContainer}>
+														{row.thumbnail ? (
+															/* eslint-disable-next-line @next/next/no-img-element -- miniatura en papelera con soporte de URLs dinamicas */
+															<img
+																src={row.thumbnail}
+																alt={row.title}
+																width={70}
+																height={70}
+																className={styles.basicMini}
+															/>
+														) : (
+															<div className={styles.basicPlaceholder} aria-hidden="true">
+																{row.kind === 'property' ? <FiHome /> : <FiImage />}
+															</div>
+														)}
+														<div className={styles.basicTextContainer}>
+															<span className={styles.refCode}>{row.refCode}</span>
+															<span className={styles.basicTitle}>{row.title}</span>
+															{row.subtitle && <span className={styles.basicSubtitle}>{row.subtitle}</span>}
+														</div>
+													</div>
+												</td>
+												<td className={styles.cellType}>
+													<span
+														className={
+															row.kind === 'property' ? styles.badgeProperty : styles.badgeImage
+														}
+													>
+														{row.kind === 'property' ? glosary.typeProperty : glosary.typeImage}
+													</span>
+												</td>
+												<td className={styles.cellExpires}>
+													<span className={row.days <= 7 ? styles.expiresSoon : styles.expiresText}>
+														{removedIn(row.days)}
+													</span>
+												</td>
+												<td className={styles.cellActions}>
+													<div className={styles.actionContainer}>
+														<button
+															type="button"
+															className={styles.actionBtn}
+															data-testid={
+																row.kind === 'property'
+																	? `restore-trash-property-${row.id}`
+																	: `restore-trash-image-${row.id}`
+															}
+															title={glosary.restore}
+															aria-label={`${glosary.restore} ${row.title}`}
+															disabled={isBusy}
+															onClick={() => handleRestore(row)}
+														>
+															<FiRotateCcw aria-hidden="true" />
+														</button>
+														<button
+															type="button"
+															className={`${styles.actionBtn} ${styles.actionBtnDanger}`}
+															data-testid={
+																row.kind === 'property'
+																	? `purge-trash-property-${row.id}`
+																	: `purge-trash-image-${row.id}`
+															}
+															title={glosary.deletePermanently}
+															aria-label={`${glosary.deletePermanently} ${row.title}`}
+															disabled={isBusy}
+															onClick={() => setPurgeTarget(row)}
+														>
+															<FiTrash2 aria-hidden="true" />
+														</button>
+													</div>
+												</td>
+											</tr>
+										)
+									})}
+								</tbody>
+								<tfoot className={shared.summaryFoot} data-testid="trash-summary-row">
+									<tr>
+										<td>
+											<div className={shared.summaryTitle}>
+												<span>{glosaryTable.summaryLabel}</span>
+												<span className={shared.summaryScope}>{summaryScopeText}</span>
 											</div>
 										</td>
+										<td>
+											<div className={shared.summaryPills}>
+												{summary.propertyCount > 0 && (
+													<span className={shared.summaryPill}>
+														{summary.propertyCount} {glosary.properties}
+													</span>
+												)}
+												{summary.imageCount > 0 && (
+													<span className={shared.summaryPillNeutral}>
+														{summary.imageCount} {glosary.images}
+													</span>
+												)}
+											</div>
+										</td>
+										<td>
+											<div className={shared.summaryPills}>
+												{summary.minDays !== null && (
+													<span className={shared.summaryMuted}>
+														{glosaryTable.nextExpiring.replace('{days}', String(summary.minDays))}
+													</span>
+												)}
+												{summary.expiringSoonCount > 0 && (
+													<span className={shared.summaryPillRed}>
+														{glosaryTable.expiringSoonCount.replace('{count}', String(summary.expiringSoonCount))}
+													</span>
+												)}
+											</div>
+										</td>
+										<td />
 									</tr>
-								)
-							})}
-						</tbody>
-					</table>
-				)}
+								</tfoot>
+							</table>
+
+							<div className={shared.mobileSummaryCard} data-testid="trash-summary-mobile">
+								<div className={shared.mobileSummaryHead}>
+									<span>{glosaryTable.summaryLabel}</span>
+									<span>{summaryScopeText}</span>
+								</div>
+								<div className={shared.mobileSummaryGrid}>
+									{summary.propertyCount > 0 && (
+										<span className={shared.summaryPill}>
+											{summary.propertyCount} {glosary.properties}
+										</span>
+									)}
+									{summary.imageCount > 0 && (
+										<span className={shared.summaryPillNeutral}>
+											{summary.imageCount} {glosary.images}
+										</span>
+									)}
+									{summary.minDays !== null && (
+										<span className={shared.summaryMuted}>
+											{glosaryTable.nextExpiring.replace('{days}', String(summary.minDays))}
+										</span>
+									)}
+									{summary.expiringSoonCount > 0 && (
+										<span className={shared.summaryPillRed}>
+											{glosaryTable.expiringSoonCount.replace('{count}', String(summary.expiringSoonCount))}
+										</span>
+									)}
+								</div>
+							</div>
+						</>
+					)}
+				</div>
 
 				{totalItems > 0 && (
 					<div className={styles.paginatorContainer}>

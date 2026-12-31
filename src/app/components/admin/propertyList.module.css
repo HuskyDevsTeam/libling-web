@@ -13,7 +13,7 @@
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: 12px 24px;
+    gap: 12px 20px;
     padding: 0 24px;
     min-height: 60px;
     box-shadow: 0px 2px 4px #1973FA1A;
@@ -25,11 +25,12 @@
     flex-wrap: wrap;
     justify-content: flex-end;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     padding: 10px 0;
 }
 
 .exportBtn {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -39,7 +40,7 @@
     border: 1px solid #0000001F;
     background-color: transparent;
     color: #000000DE;
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 500;
     line-height: 1.5;
     text-decoration: none;
@@ -57,9 +58,24 @@
     background-color: #EEEEEE;
 }
 
+.exportBtnSelected {
+    background-color: #E2F2FF;
+    border-color: #1973FA;
+    color: #1973FA;
+}
+
+.exportBtnSelected:hover {
+    background-color: #D2E9FF;
+    border-color: #1973FA;
+}
+
 .exportBtn:focus-visible {
     outline: 2px solid #1973FA;
     outline-offset: 2px;
+}
+
+.exportMobileBadge {
+    display: none;
 }
 
 .refCode {
@@ -77,6 +93,11 @@
 .cardContent {
     flex-grow: 1;
     padding: 4px 4px 20px;
+}
+
+.tableRegion {
+    container-type: inline-size;
+    width: 100%;
 }
 
 .tabContainer {
@@ -127,6 +148,8 @@
     width: 100%;
     padding: 0px 24px;
     font-size: 14px;
+    border-collapse: separate;
+    border-spacing: 0;
 }
 
 .tableContainer tbody tr:last-child td {
@@ -139,20 +162,25 @@
     overflow: hidden;
 }
 
+.rowSelected td {
+    background-color: #F4F8FF;
+}
+
 .tableContainer thead th {
-    padding: 22px 0px;
+    padding: 20px 0px;
     padding-right: 20px;
     border-bottom: 1px solid #0000001F;
     text-align: left;
+    white-space: nowrap;
 }
 
 .colSummary {
-    width: 40%;
+    width: 38%;
 }
 
 .colPrice {
-    width: 20%;
-    min-width: 200px;
+    width: 18%;
+    min-width: 160px;
 }
 
 .priceContainer {
@@ -193,6 +221,7 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
+    min-width: 0;
 }
 
 .basicTitle {
@@ -284,7 +313,7 @@
     justify-content: flex-end;
     align-items: center;
     font-size: 12px;
-    padding-top: 32px;
+    padding-top: 28px;
     padding-left: 24px;
     padding-right: 24px;
     padding-bottom: 16px;
@@ -323,26 +352,21 @@
     align-items: center;
     padding: 0px 24px;
     cursor: pointer;
+    color: inherit;
+    text-decoration: none;
 }
 
 .actionButton:hover {
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    padding: 0px 24px;
     background-color: #E2F2FF;
-    cursor: pointer;
 }
 
 .actionButton:hover span {
-    font-size: 14px;
     color: #1973FA;
 }
 
 .actionButton span {
     font-size: 14px;
+    white-space: nowrap;
 }
 
 .actionInfo {
@@ -353,17 +377,16 @@
     align-items: center;
     padding: 0px 24px;
     padding-right: 48px;
+    white-space: nowrap;
 }
 
 .actionIcon {
-    font-size: 32px;
+    font-size: 28px;
     padding: 4px;
     color: #00000099;
 }
 
 .actionButton:hover .actionIcon {
-    font-size: 32px;
-    padding: 4px;
     color: #1973FA;
 }
 
@@ -391,7 +414,81 @@
     font-size: 14px;
 }
 
-/* Mobile only: the table turns into stacked cards */
+/* Container Query: automatically switches table to clean stacked cards on tablets & mobile (and narrow split panes) */
+@container (width < 880px) {
+    .tableContainer,
+    .tableContainer tbody {
+        display: block;
+        width: 100%;
+        padding: 0 12px;
+    }
+
+    .tableContainer thead,
+    .tableContainer tfoot {
+        display: none;
+    }
+
+    .tableContainer tbody tr {
+        display: grid;
+        grid-template-columns: 32px 1fr auto;
+        align-items: center;
+        gap: 8px 12px;
+        padding: 16px 0;
+        border-bottom: 1px solid #0000001F;
+    }
+
+    .tableContainer tbody tr.rowSelected {
+        background-color: #F4F8FF;
+        margin: 0 -12px;
+        padding: 16px 12px;
+    }
+
+    .tableContainer tbody tr td,
+    .tableContainer tbody tr:last-child td {
+        padding: 0;
+        border-bottom: none;
+        min-width: 0;
+        background: transparent;
+    }
+
+    .cellCheck { grid-column: 1; grid-row: 1; }
+    .cellSummary { grid-column: 2 / 4; grid-row: 1; }
+    .cellPrice { grid-column: 2; grid-row: 2; }
+    .cellType { grid-column: 2 / 4; grid-row: 3; color: #00000099; font-size: 13px; }
+    .cellStatus { grid-column: 2; grid-row: 4; }
+    .cellActions { grid-column: 3; grid-row: 2 / 5; align-self: end; }
+
+    .actionContainer {
+        justify-content: flex-end;
+        gap: 2px;
+    }
+
+    .actionBtn {
+        width: 34px;
+        height: 34px;
+        font-size: 18px;
+    }
+
+    .basicTextContainer span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+    }
+
+    .tableRegion :global([data-testid="properties-summary-mobile"]) {
+        display: flex;
+        margin-left: 12px;
+        margin-right: 12px;
+    }
+}
+
+/* Mobile chrome adjustments (compact tabs + inline icon tools + FAB) */
+.fab {
+    display: none;
+}
+
 @media (max-width: 768px) {
     .cardTop {
         flex-direction: row;
@@ -421,6 +518,25 @@
         display: none;
     }
 
+    .exportMobileBadge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        min-width: 18px;
+        height: 18px;
+        padding: 0 4px;
+        border-radius: 999px;
+        background-color: #1973FA;
+        color: #fff;
+        font-size: 10px;
+        font-weight: 600;
+        border: 2px solid #fff;
+        line-height: 1;
+    }
+
     .tabContainer {
         flex: 1 1 auto;
         min-width: 0;
@@ -434,74 +550,7 @@
     }
 
     .cardContent {
-        padding: 8px 12px 16px;
-    }
-
-    .tableContainer,
-    .tableContainer tbody {
-        display: block;
-        width: 100%;
-        padding: 0;
-    }
-
-    .tableContainer thead {
-        display: none;
-    }
-
-    .tableContainer tbody tr {
-        display: grid;
-        grid-template-columns: 32px 1fr auto;
-        align-items: center;
-        gap: 8px 12px;
-        padding: 16px 0;
-        border-bottom: 1px solid #0000001F;
-    }
-
-    .tableContainer tbody tr.rowNoCheck {
-        grid-template-columns: 1fr auto;
-    }
-
-    .tableContainer tbody tr td,
-    .tableContainer tbody tr:last-child td {
-        padding: 0;
-        border-bottom: none;
-        min-width: 0;
-    }
-
-    .cellCheck { grid-column: 1; grid-row: 1; }
-    .cellSummary { grid-column: 2 / 4; grid-row: 1; }
-    .cellPrice { grid-column: 2; grid-row: 2; }
-    .cellType { grid-column: 2 / 4; grid-row: 3; color: #00000099; font-size: 13px; }
-    .cellStatus { grid-column: 2; grid-row: 4; }
-    .cellActions { grid-column: 3; grid-row: 2 / 5; align-self: end; }
-
-    .rowNoCheck .cellSummary { grid-column: 1 / 3; grid-row: 1; }
-    .rowNoCheck .cellPrice { grid-column: 1; grid-row: 2; }
-    .rowNoCheck .cellType { grid-column: 1 / 3; grid-row: 3; }
-    .rowNoCheck .cellStatus { grid-column: 1; grid-row: 4; }
-    .rowNoCheck .cellActions { grid-column: 2; grid-row: 2 / 5; align-self: end; }
-
-    .actionContainer {
-        justify-content: flex-end;
-        gap: 2px;
-    }
-
-    .actionBtn {
-        width: 34px;
-        height: 34px;
-        font-size: 18px;
-    }
-
-    .basicTextContainer {
-        min-width: 0;
-    }
-
-    .basicTextContainer span {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
+        padding: 8px 0 16px;
     }
 
     .paginatorContainer {
@@ -514,14 +563,7 @@
     .pageControlContainer {
         padding-left: 0;
     }
-}
 
-/* Register button: FAB on mobile only */
-.fab {
-    display: none;
-}
-
-@media (max-width: 768px) {
     .registerDesktop {
         display: none;
     }
@@ -549,7 +591,6 @@
         background-color: var(--button-flat-pressed-color);
     }
 
-    /* Bulk actions bar */
     .actionBar {
         justify-content: flex-start;
         width: max-content;
@@ -559,7 +600,6 @@
     .actionInfo {
         flex-shrink: 0;
         padding: 0 16px;
-        white-space: nowrap;
         font-size: 14px;
     }
 
@@ -567,12 +607,10 @@
     .actionButton:hover {
         flex-shrink: 0;
         padding: 8px 16px;
-        white-space: nowrap;
     }
 
-    .actionIcon,
-    .actionButton:hover .actionIcon {
-        font-size: 24px;
+    .actionIcon {
+        font-size: 22px;
         padding: 2px;
     }
 }

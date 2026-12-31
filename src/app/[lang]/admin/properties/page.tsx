@@ -1,6 +1,5 @@
 import React from 'react'
 import styles from './page.module.css'
-import globalStyles from '@/app/globals.module.css'
 import { dict } from '@/app/utils'
 import { IPage } from '../layout'
 import { FiHome } from 'react-icons/fi'
@@ -8,7 +7,7 @@ import { poppinsMedium } from '@/app/fonts'
 import Link from 'next/link'
 import { Button } from '@/app/components/admin/button'
 import PropertyList from '@/app/components/admin/propertyList'
-import { indexProperty } from '@/server/data'
+import { getCountries, getPropertyTypes, indexProperty } from '@/server/data'
 import { requirePanelPage } from '@/server/guard'
 import { canManageProperties } from '@/app/utils/roles'
 
@@ -23,7 +22,11 @@ const Properties: React.FC<IPage> = async props => {
 
   const glosary = dict[lang]?.adminProperties
   const glosaryNav = dict[lang]?.adminNav
-  const properties = await indexProperty(undefined,undefined,undefined,undefined,false,'admin')
+  const [properties, propertyTypes, countries] = await Promise.all([
+    indexProperty(undefined, undefined, undefined, undefined, false, 'admin'),
+    getPropertyTypes(),
+    getCountries(),
+  ])
   return (<>
     <div className={styles.titleBar}>
       <h1 className={styles.titleBarTitle} style={poppinsMedium.style}>{glosaryNav.propertiesTitle}</h1>
@@ -54,7 +57,14 @@ const Properties: React.FC<IPage> = async props => {
 
           </div>
           :
-          <PropertyList initialData={properties.data} metaData={properties.meta} lang={lang} canEdit={canEdit} />
+          <PropertyList
+            initialData={properties.data}
+            metaData={properties.meta}
+            lang={lang}
+            canEdit={canEdit}
+            propertyTypes={(propertyTypes ?? []).map((t) => ({ id: t.id, name: t.name }))}
+            countries={(countries ?? []).map((c) => ({ id: c.id, name: c.name }))}
+          />
       }
 
     </section>

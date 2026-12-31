@@ -1,5 +1,6 @@
 import React from 'react'
 import styles from './affiliateList.module.css'
+import globalStyles from '@/app/globals.module.css'
 import { IAffiliateData } from '@/app/interfaces/models'
 import { langType } from '@/app/interfaces'
 import { dict } from '@/app/utils'
@@ -14,11 +15,25 @@ interface IListItem {
     onDelete?: (id: number, active: boolean) => void
 }
 
-const AffiliateListItem: React.FC<IListItem> = ({ item, lang, onPreview }) => {
+const AffiliateListItem: React.FC<IListItem> = ({ item, lang, isChecked = false, onSelect, onPreview }) => {
     const glosaryAdmin = dict[lang].adminAffiliate
     const glosaryProps = dict[lang].adminProperties
     return (
-        <tr>
+        <tr className={isChecked ? styles.rowSelected : undefined}>
+            {onSelect && (
+                <td className={styles.cellCheck}>
+                    <div className={globalStyles.checkboxControl}>
+                        <input
+                            type="checkbox"
+                            id={`cboxAff-${item.id}`}
+                            data-testid={`select-affiliate-${item.id}`}
+                            name="select_affiliate"
+                            checked={isChecked}
+                            onChange={() => onSelect(item.id)}
+                        />
+                    </div>
+                </td>
+            )}
             <td className={styles.cellName}>
                 {item.name}
             </td>

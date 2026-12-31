@@ -1,12 +1,13 @@
-import { NextResponse } from "next/server"
+import { NextRequest, NextResponse } from "next/server"
 import { ForbiddenError, requireRole, UnauthorizedError } from "@/server/guard"
 import { exportAffiliatesData } from "@/server/data"
+import { parseExportIds } from "@/server/schemas"
 import { toCsv } from "@/server/csv"
 import { formatPrice } from "@/app/utils/price"
 
 export const dynamic = "force-dynamic"
 
-export async function GET(): Promise<NextResponse> {
+export async function GET(request?: NextRequest): Promise<NextResponse> {
 	try {
 		await requireRole("ADMIN")
 	} catch (e) {
@@ -19,7 +20,12 @@ export async function GET(): Promise<NextResponse> {
 		throw e
 	}
 
-	const rows = await exportAffiliatesData()
+	const parsedIds = parseExportIds(request?.nextUrl?.searchParams?.get("ids") ?? null)
+	if (!parsedIds.ok) {
+		return NextResponse.json({ message: "Invalid ids parameter" }, { status: 400, headers: { "Cache-Control": "no-store" } })
+	}
+
+	const rows = await exportAffiliatesData(parsedIds.ids)
 	const now = new Date()
 
 	const headers = [
@@ -57,11 +63,12 @@ export async function GET(): Promise<NextResponse> {
 	)
 
 	const date = new Date().toISOString().slice(0, 10)
+	const suffix = parsedIds.ids?.length ? "-seleccion" : ""
 	return new NextResponse(csv, {
 		status: 200,
 		headers: {
 			"Content-Type": "text/csv; charset=utf-8",
-			"Content-Disposition": `attachment; filename="libling-afiliados-${date}.csv"`,
+			"Content-Disposition": `attachment; filename="libling-afiliados${suffix}-${date}.csv"`,
 			"Cache-Control": "no-store",
 		},
 	})
