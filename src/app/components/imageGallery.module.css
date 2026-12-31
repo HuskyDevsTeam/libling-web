@@ -1,7 +1,9 @@
 .container {
     display: flex;
     flex-direction: row;
+    align-items: flex-start;
     gap: 16px;
+    width: 100%;
     max-width: 100%;
     min-width: 0;
 }
@@ -11,19 +13,23 @@
     flex-direction: column;
     gap: 8px;
     flex-shrink: 0;
+    max-height: 440px;
+    overflow-y: auto;
 }
 
 .mini {
     object-fit: cover;
-    border-radius: 5px;
+    border-radius: 6px;
     width: 74px;
     height: 74px;
     cursor: pointer;
     flex-shrink: 0;
+    border: 2px solid transparent;
 }
+
 .miniSelected {
     object-fit: cover;
-    border-radius: 5px;
+    border-radius: 6px;
     border: 2px solid #F98602;
     width: 74px;
     height: 74px;
@@ -31,13 +37,21 @@
     flex-shrink: 0;
 }
 
+.bigImageStage {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    background-color: #F5F7FA;
+    border: 1px solid #0000000D;
+    border-radius: 10px;
+    overflow: hidden;
+}
 
-.bigImageContainer {
-    object-fit: cover;
-    border-radius: 5px;
-    width: min(580px, 100%);
-    max-width: 100%;
-    height: 436px;
+.bigImage {
+    object-fit: contain;
+    object-position: center;
 }
 
 @media (max-width: 1024px) {
@@ -49,15 +63,18 @@
     .miniContainer {
         flex-direction: row;
         max-width: 100%;
+        max-height: none;
         overflow-x: auto;
+        overflow-y: hidden;
         padding-bottom: 4px;
     }
 
-    .bigImageContainer {
+    .bigImageStage {
+        flex: none;
         width: 100%;
         height: auto;
         aspect-ratio: 4 / 3;
-        max-height: 420px;
+        max-height: 440px;
     }
 }
 
@@ -66,8 +83,10 @@
         display: none !important;
     }
 
-    .bigImageContainer {
+    .bigImageStage {
         width: 320px !important;
-        height: 220px !important;
+        height: 240px !important;
+        aspect-ratio: auto !important;
+        flex: none !important;
     }
 }

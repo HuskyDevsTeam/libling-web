@@ -1,37 +1,57 @@
 .actionsBar {
 	display: flex;
+	flex-direction: row;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 10px;
+	gap: 12px;
 }
 
 .actionBtn {
 	display: inline-flex;
+	flex-direction: row;
 	align-items: center;
 	justify-content: center;
 	gap: 8px;
-	min-height: 44px;
-	padding: 8px 14px;
-	border-radius: 8px;
-	border: 1px solid #00000024;
-	background-color: #fff;
+	padding: 8px 16px;
+	border-radius: 24px;
+	border: 1px solid #0000001F;
+	background-color: transparent;
 	color: #000000DE;
-	font-size: 14px;
-	font-weight: 500;
+	font-size: 16px;
+	line-height: 1.5;
 	font-family: inherit;
+	outline: none;
 	cursor: pointer;
+	flex-grow: 0;
 	transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-.actionBtn:hover {
-	background-color: #FFF7ED;
-	border-color: #FB8601;
-	color: #C25E00;
+.icon {
+	font-size: 18px;
+	flex-shrink: 0;
+	color: #000000DE;
+}
+
+@media (hover: hover) {
+	.actionBtn:hover {
+		background-color: #FAFAFA;
+		border-color: #00000033;
+	}
+}
+
+.actionBtn:active {
+	background-color: #EEEEEE;
 }
 
 .actionBtn:focus-visible {
-	outline: 2px solid #FB8601;
+	outline: 2px solid var(--button-secondary-color, #FB8601);
 	outline-offset: 2px;
+}
+
+@media (width <= 500px) {
+	.actionBtn {
+		flex-grow: 1;
+	}
 }
 
 .srOnly {

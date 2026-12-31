@@ -54,17 +54,20 @@ const Detail: React.FC<IDetail> = async props => {
     const findByKey = (array: ISelectElement[], key: number | undefined) => {
         return array.find(el => key?.toString() === el.key.toString())?.value
     }
+    const frecuencyLabel = !property.type && property.frecuency
+        ? rentPaymentPeriods.find(el => el.key.toString() === property.frecuency?.toString())?.value
+        : undefined
     return (<>
         <InnerNav text={glosaryAdmin.actionPreview} admin={true} />
         <div className={styles.card}>
             {canEdit && (
-                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <div className={styles.cardTopActions}>
                     <Button title={glosaryAdmin.actionEdit} type='outline' goTo={`/admin/properties/${id}/edit`} />
                 </div>
             )}
             <div className={styles.head}>
                 <ImageGallery images={property?.PropertyImage} thumbnail={property?.thumbnail} />
-                <div className={styles.summaryContainer}>
+                <div className={styles.summaryContainer} data-testid="property-summary">
                     <div className={styles.textContainer}>
                         <h4 className={styles.type} style={poppinsRegular.style}>
                             {
@@ -79,28 +82,30 @@ const Detail: React.FC<IDetail> = async props => {
                                         {glosaryAdmin.inactivePub}
                                     </span>
                             }
-                            <span className={styles.badge} style={{ marginLeft: 8, marginRight: 8 }}>
+                            <span className={styles.badge}>
                                 {glosary.refLabel} {formatPropertyRef(property.id)}
                             </span>
-                            {
-                                `${property?.propertyType?.name && property?.propertyType?.name in glosaryData ? glosaryData[property.propertyType.name as dataTranslate] : property?.propertyType.name} ${glosary.miniatureConector} ${property?.type ? glosaryAdmin.formLabelSale.toLocaleLowerCase() : glosaryAdmin.formLabelRent.toLocaleLowerCase()}`
-                            }
+                            <span>
+                                {
+                                    `${property?.propertyType?.name && property?.propertyType?.name in glosaryData ? glosaryData[property.propertyType.name as dataTranslate] : property?.propertyType.name} ${glosary.miniatureConector} ${property?.type ? glosaryAdmin.formLabelSale.toLocaleLowerCase() : glosaryAdmin.formLabelRent.toLocaleLowerCase()}`
+                                }
+                            </span>
                         </h4>
                         <h1 className={styles.title} style={poppinsMedium.style}>
                             {property?.title}
                         </h1>
-                        <h3 className={styles.price} style={poppinsRegular.style}>
+                        <h3 className={styles.price} style={poppinsRegular.style} data-testid="admin-property-price">
                             <span>
                                 {property?.currency.symbol}
                                 {" "}
                                 {formatPrice(property?.price?.toNumber())}
                             </span>
                             {
-                                !!property?.frecuency
+                                !!frecuencyLabel
                                 &&
                                 <span className={styles.frecuency}>
                                     {" / "}
-                                    {rentPaymentPeriods.find(el => el.key.toString() === property?.frecuency?.toString())?.value}
+                                    {frecuencyLabel}
                                 </span>
                             }
                         </h3>

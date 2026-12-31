@@ -71,8 +71,14 @@ const PropertyListItem: React.FC<IListItem> = ({ item, lang, canEdit = true, onS
                         <span className={styles.price} style={poppinsMedium.style}>{formatPrice(item.price)}</span>
                     }
                     {
-                        (item.frecuency !== '0') &&
-                        <span className={styles.frecuency}>{` / ${item.frecuency ? rentPaymentPeriods.find(element => item.frecuency?.toString() === element.key.toString())?.value : undefined}`}</span>
+                        (() => {
+                            const frecuencyLabel = !item.type && item.frecuency
+                                ? rentPaymentPeriods.find(element => item.frecuency?.toString() === element.key.toString())?.value
+                                : undefined
+                            return !!frecuencyLabel && (
+                                <span className={styles.frecuency}>{` / ${frecuencyLabel}`}</span>
+                            )
+                        })()
                     }
                 </div>
             </td>

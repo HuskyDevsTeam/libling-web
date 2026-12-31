@@ -11,19 +11,39 @@ interface IImageGallery {
 }
 
 const ImageGallery: React.FC<IImageGallery> = ({ images, thumbnail }) => {
-    const [image, setImage] = useState(images?.find(el => el.path === thumbnail)?.path || thumbnail)
+    const initialImage =
+        images?.find(el => el.path === thumbnail || el.thumbPath === thumbnail)?.path ||
+        images?.[0]?.path ||
+        thumbnail ||
+        null
+    const [image, setImage] = useState<string | null>(initialImage)
+
     return (
-        <div className={styles.container}>
-            <div className={styles.miniContainer}>
-                {
-                    images?.map((el, index) => (
-
-                        <Image key={index} onClick={()=>{setImage(el.path)}} src={el.thumbPath || el.path} alt={`image${index}`} className={el.path === image ? styles.miniSelected : styles.mini} width={74} height={74}/>
-
-                    ))
-                }
+        <div className={styles.container} data-testid="property-image-gallery">
+            {!!images?.length && (
+                <div className={styles.miniContainer}>
+                    {images.map((el, index) => (
+                        <Image
+                            key={el.id ?? index}
+                            onClick={() => { setImage(el.path) }}
+                            src={el.thumbPath || el.path}
+                            alt={`image${index}`}
+                            className={el.path === image ? styles.miniSelected : styles.mini}
+                            width={74}
+                            height={74}
+                        />
+                    ))}
+                </div>
+            )}
+            <div className={styles.bigImageStage} data-testid="property-main-image-stage">
+                <Image
+                    src={image || placeholder}
+                    alt='bigImage'
+                    fill
+                    sizes='(max-width: 1024px) 100vw, 560px'
+                    className={styles.bigImage}
+                />
             </div>
-            <Image src={image || placeholder} alt='bigImage' className={styles.bigImageContainer} width={580} height={436} />
         </div>
     )
 }

@@ -102,7 +102,7 @@ const Detail: React.FC<IDetail> = async props => {
     const publicUrl = `${baseUrl}/${lang}/immo/${property.slug}`
     const refCode = formatPropertyRef(property.id)
     const priceNumber = property.price?.toNumber()
-    const frecuencyLabel = property.frecuency
+    const frecuencyLabel = !property.type && property.frecuency
         ? rentPaymentPeriods.find(el => el.key.toString() === property.frecuency?.toString())?.value
         : undefined
     const formattedPriceText = `${property.currency.symbol} ${formatPrice(priceNumber)}${frecuencyLabel ? ` / ${frecuencyLabel}` : ''}`
@@ -175,7 +175,7 @@ const Detail: React.FC<IDetail> = async props => {
             </div>
             <div className={styles.head}>
                 <ImageGallery images={property?.PropertyImage} thumbnail={property?.thumbnail} />
-                <div className={styles.summaryContainer}>
+                <div className={styles.summaryContainer} data-testid="property-summary">
                     <div className={styles.textContainer}>
                         <div className={styles.metaRow}>
                             <h4 className={styles.type} style={poppinsRegular.style}>
@@ -227,19 +227,21 @@ const Detail: React.FC<IDetail> = async props => {
                             </span>
                         </span>
                     </div>
-                    <div className={`${styles.buttonContainer} no-print`}>
-                        <Button title={'Whatsapp'} type='secondary'
-                            icon='ws' goTo={whatsappUrl}/>
-                        <Button title={glosary.askFor} type='outline' goTo='#contact' />
+                    <div className={`${styles.actionsGroup} no-print`}>
+                        <div className={styles.buttonContainer}>
+                            <Button title={'Whatsapp'} type='secondary'
+                                icon='ws' goTo={whatsappUrl}/>
+                            <Button title={glosary.askFor} type='outline' goTo='#contact' />
+                        </div>
+                        <PropertyActions
+                            title={property.title}
+                            refCode={refCode}
+                            url={publicUrl}
+                            shareLabel={glosary.shareButton}
+                            copiedLabel={glosary.linkCopied}
+                            printLabel={glosary.printPdfButton}
+                        />
                     </div>
-                    <PropertyActions
-                        title={property.title}
-                        refCode={refCode}
-                        url={publicUrl}
-                        shareLabel={glosary.shareButton}
-                        copiedLabel={glosary.linkCopied}
-                        printLabel={glosary.printPdfButton}
-                    />
                 </div>
             </div>
             <div className={styles.section}>
@@ -516,7 +518,7 @@ const Detail: React.FC<IDetail> = async props => {
                             currency={el.currency.symbol}
                             price={el.price}
                             frecuency={
-                                el.frecuency
+                                !el.type && el.frecuency
                                     ? rentPaymentPeriods.find((element) => el.frecuency?.toString() === element.key.toString())?.value
                                     : undefined
                             }

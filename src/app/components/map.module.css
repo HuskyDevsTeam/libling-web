@@ -1,11 +1,4 @@
-.map{
-    width: 1060px;
+.map {
+    width: 100%;
     height: 300px;
-}
-@media (width <= 700px){
-    .map{
-        width: 100%;
-        height: 300px;
-    }
-    
 }

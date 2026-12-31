@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react'
 import { FiCheck, FiPrinter, FiShare2 } from 'react-icons/fi'
+import { poppinsMedium } from '@/app/fonts'
 import styles from './propertyActions.module.css'
 
 interface PropertyActionsProps {
@@ -56,8 +57,8 @@ export default function PropertyActions({
 				data-testid="share-property-btn"
 				onClick={handleShare}
 			>
-				{copied ? <FiCheck aria-hidden="true" /> : <FiShare2 aria-hidden="true" />}
-				<span>{copied ? copiedLabel : shareLabel}</span>
+				{copied ? <FiCheck className={styles.icon} aria-hidden="true" /> : <FiShare2 className={styles.icon} aria-hidden="true" />}
+				<span style={poppinsMedium.style}>{copied ? copiedLabel : shareLabel}</span>
 			</button>
 			<button
 				type="button"
@@ -65,8 +66,8 @@ export default function PropertyActions({
 				data-testid="print-property-btn"
 				onClick={handlePrint}
 			>
-				<FiPrinter aria-hidden="true" />
-				<span>{printLabel}</span>
+				<FiPrinter className={styles.icon} aria-hidden="true" />
+				<span style={poppinsMedium.style}>{printLabel}</span>
 			</button>
 			<span className={styles.srOnly} role="status" aria-live="polite">
 				{copied ? copiedLabel : ''}

@@ -76,6 +76,7 @@ test.beforeAll(async () => {
 				content: 'Propiedad amplia con terraza panoramica.',
 				active: true,
 				type: true,
+				frecuency: '0',
 				price: 1250000,
 				area: 185,
 				bedrooms: 4,
@@ -158,16 +159,58 @@ test('Immo publico: ordenamiento, referencia LIB-XXXX, WhatsApp prellenado, JSON
 	expect(ld.offers.price).toBe(1250000)
 	expect(ld.offers.priceCurrency).toBe('EUR')
 
-	// Botones Compartir e Imprimir/PDF visibles + verificacion @media print
-	await expect(page.getByTestId('share-property-btn')).toBeVisible()
-	await expect(page.getByTestId('print-property-btn')).toBeVisible()
+	// Botones Compartir e Imprimir/PDF visibles con el mismo estilo pill outline + verificacion @media print
+	await page.setViewportSize({ width: 1440, height: 900 })
+	const shareBtn = page.getByTestId('share-property-btn')
+	const printBtn = page.getByTestId('print-property-btn')
+	await expect(shareBtn).toBeVisible()
+	await expect(printBtn).toBeVisible()
 	await expect(page.getByTestId('similar-properties-section')).toBeVisible()
 	await expect(page.getByTestId('similar-properties-section')).toContainText(formatPropertyRef(ids.cheapId))
 
+	const btnStyleCheck = await page.evaluate(() => {
+		const share = document.querySelector('[data-testid="share-property-btn"]') as HTMLElement | null
+		const print = document.querySelector('[data-testid="print-property-btn"]') as HTMLElement | null
+		if (!share || !print) return null
+		const csShare = getComputedStyle(share)
+		const csPrint = getComputedStyle(print)
+		return {
+			shareRadius: csShare.borderRadius,
+			printRadius: csPrint.borderRadius,
+			shareFontSize: csShare.fontSize,
+			printFontSize: csPrint.fontSize,
+		}
+	})
+	expect(btnStyleCheck).toEqual({
+		shareRadius: '24px',
+		printRadius: '24px',
+		shareFontSize: '16px',
+		printFontSize: '16px',
+	})
+
+	// Sin superposicion galeria/resumen y geometria uniforme entre fichas publicas
+	const expBoxes = await page.evaluate(() => {
+		const g = document.querySelector('[data-testid="property-image-gallery"]')?.getBoundingClientRect()
+		const s = document.querySelector('[data-testid="property-summary"]')?.getBoundingClientRect()
+		return g && s ? { galleryRight: g.right, galleryWidth: g.width, summaryLeft: s.left } : null
+	})
+	expect(expBoxes).not.toBeNull()
+	expect(expBoxes!.galleryRight).toBeLessThanOrEqual(expBoxes!.summaryLeft + 1)
+
 	await page.emulateMedia({ media: 'print' })
-	await expect(page.getByTestId('print-property-btn')).toBeHidden()
+	await expect(printBtn).toBeHidden()
 	await expect(page.getByTestId('similar-properties-section')).toBeHidden()
 	await page.emulateMedia({ media: 'screen' })
+
+	await page.goto(`/es/immo/${cheapSlug}`)
+	const cheapBoxes = await page.evaluate(() => {
+		const g = document.querySelector('[data-testid="property-image-gallery"]')?.getBoundingClientRect()
+		const s = document.querySelector('[data-testid="property-summary"]')?.getBoundingClientRect()
+		return g && s ? { galleryRight: g.right, galleryWidth: g.width, summaryLeft: s.left } : null
+	})
+	expect(cheapBoxes).not.toBeNull()
+	expect(Math.abs(cheapBoxes!.galleryWidth - expBoxes!.galleryWidth)).toBeLessThanOrEqual(2)
+	expect(Math.abs(cheapBoxes!.summaryLeft - expBoxes!.summaryLeft)).toBeLessThanOrEqual(2)
 
 	expect(pageErrors).toEqual([])
 })
@@ -178,6 +221,27 @@ test('Admin: duplicar inmueble, referencia LIB-XXXX y exportacion CSV de inmuebl
 
 	// Buscar por referencia exacta
 	const search = page.locator('input[placeholder]').first()
+	await search.fill(formatPropertyRef(ids.cheapId))
+	await expect(page.getByText(`Piso ${tag}`)).toBeVisible()
+
+	// Vista previa en Admin: sin superposicion imagen/texto y sin "/" suelta en venta con frecuency='0'
+	for (const width of [1440, 1280]) {
+		await page.setViewportSize({ width, height: 900 })
+		await page.goto(`/es/admin/properties/${ids.expensiveId}`)
+		const priceText = (await page.getByTestId('admin-property-price').textContent())?.trim() || ''
+		expect(priceText).toContain('1.250.000')
+		expect(priceText).not.toContain('/')
+		const boxes = await page.evaluate(() => {
+			const g = document.querySelector('[data-testid="property-image-gallery"]')?.getBoundingClientRect()
+			const s = document.querySelector('[data-testid="property-summary"]')?.getBoundingClientRect()
+			return g && s ? { galleryRight: g.right, summaryLeft: s.left } : null
+		})
+		expect(boxes).not.toBeNull()
+		expect(boxes!.galleryRight).toBeLessThanOrEqual(boxes!.summaryLeft + 1)
+	}
+
+	await page.setViewportSize({ width: 1440, height: 900 })
+	await page.goto('/es/admin/properties')
 	await search.fill(formatPropertyRef(ids.cheapId))
 	await expect(page.getByText(`Piso ${tag}`)).toBeVisible()
 
@@ -226,6 +290,10 @@ test('Verificacion responsive (0 overflow horizontal) en movil 375px, tablet 768
 			await page.goto(route, { waitUntil: 'networkidle' })
 			const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
 			expect(overflow, `Overflow en ${route} (${vp.name} ${vp.width}px)`).toBeLessThanOrEqual(1)
+			if (route === `/es/immo/${expensiveSlug}`) {
+				const stage = await page.getByTestId('property-main-image-stage').boundingBox()
+				expect(stage?.height, `Altura de galería colapsada en ${route} (${vp.name})`).toBeGreaterThanOrEqual(180)
+			}
 		}
 	}
 
@@ -236,6 +304,10 @@ test('Verificacion responsive (0 overflow horizontal) en movil 375px, tablet 768
 			await page.goto(route, { waitUntil: 'networkidle' })
 			const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
 			expect(overflow, `Overflow en ${route} (${vp.name} ${vp.width}px)`).toBeLessThanOrEqual(1)
+			if (route === `/es/admin/properties/${ids.expensiveId}`) {
+				const stage = await page.getByTestId('property-main-image-stage').boundingBox()
+				expect(stage?.height, `Altura de galería colapsada en ${route} (${vp.name})`).toBeGreaterThanOrEqual(180)
+			}
 		}
 	}
 })
